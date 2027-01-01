@@ -360,6 +360,39 @@ func _make_city_view():
     _make_multi_box(room, "FacadeRooflineLips", Vector3(1.26, 0.055, 0.075), roofline_lips, Color("#d1b98f"))
     _make_multi_box(room, "FacadeLowerPlinths", Vector3(1.22, 0.09, 0.055), lower_facade_plinths, Color("#6c7780"))
 
+    # Rooftop service equipment and facade drainage add a more believable urban silhouette.
+    var rooftop_hvac_positions: Array = []
+    var rooftop_vent_positions: Array = []
+    var rooftop_vent_caps: Array = []
+    var facade_downspout_positions: Array = []
+    var downspout_bracket_positions: Array = []
+    for building_index in range(7):
+        var building_x = -5.4 + float(building_index) * 1.8
+        var building_h = 1.4 + float((building_index * 7) % 4) * 0.42
+        var roof_y = 0.49 + building_h
+        rooftop_hvac_positions.append(Vector3(building_x - 0.30, roof_y + 0.13, -5.1))
+        rooftop_vent_positions.append(Vector3(building_x + 0.39, roof_y + 0.17, -5.1))
+        rooftop_vent_caps.append(Vector3(building_x + 0.39, roof_y + 0.34, -5.1))
+        facade_downspout_positions.append(Vector3(building_x - 0.54, 0.45 + building_h * 0.5, -4.91))
+        downspout_bracket_positions.append(Vector3(building_x - 0.54, 0.65, -4.88))
+        downspout_bracket_positions.append(Vector3(building_x - 0.54, 0.45 + building_h - 0.15, -4.88))
+
+    _make_multi_box(room, "CityRoofVentilationUnits", Vector3(0.34, 0.22, 0.25), rooftop_hvac_positions, Color("#7c8588"))
+    _make_multi_box(room, "CityRoofVentStacks", Vector3(0.075, 0.28, 0.075), rooftop_vent_positions, Color("#59636a"))
+    _make_multi_box(room, "CityRoofVentHoods", Vector3(0.15, 0.045, 0.14), rooftop_vent_caps, Color("#9ba2a2"))
+    _make_multi_box(room, "CityFacadeDownspouts", Vector3(0.045, 1.0, 0.055), facade_downspout_positions, Color("#59636a"))
+    _make_multi_box(room, "CityDownspoutClips", Vector3(0.10, 0.035, 0.065), downspout_bracket_positions, Color("#b1a58e"))
+
+    # Sidewalk joints and a compact zebra crossing are static geometry.
+    var sidewalk_joint_positions: Array = []
+    for joint_index in range(15):
+        sidewalk_joint_positions.append(Vector3(-5.6 + float(joint_index) * 0.8, 0.253, -5.05))
+    _make_multi_box(room, "SidewalkJointLines", Vector3(0.012, 0.008, 0.24), sidewalk_joint_positions, Color("#96958d"))
+    var crosswalk_positions: Array = []
+    for stripe_index in range(5):
+        crosswalk_positions.append(Vector3(-0.36 + float(stripe_index) * 0.18, 0.112, -5.35))
+    _make_multi_box(room, "StreetCrosswalk", Vector3(0.075, 0.018, 0.34), crosswalk_positions, Color("#eee9dc"))
+
 func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
     var multi = MultiMesh.new()
     multi.transform_format = MultiMesh.TRANSFORM_3D
