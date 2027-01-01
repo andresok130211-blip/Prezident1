@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -84,3 +84,11 @@ jobs:
           path: build/divanny_prezident_arm64.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest Android release for in-game updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Android build ${GITHUB_RUN_NUMBER}" --notes "Автоматическая Android-сборка. Выбери APK под архитектуру устройства."
+          gh release edit android-latest --title "Android build ${GITHUB_RUN_NUMBER}" --notes "Сборка ${GITHUB_RUN_NUMBER}. Commit: ${GITHUB_SHA}"
+          gh release upload android-latest build/divanny_prezident_armv7.apk build/divanny_prezident_arm64.apk --clobber
