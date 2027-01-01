@@ -1,5 +1,8 @@
 extends Node3D
 
+const GAME_BUILD_NUMBER = 36
+const UPDATE_RELEASE_API = "https://api.github.com/repos/andresok130211-blip/Prezident1/releases/tags/android-latest"
+
 const DAY_TITLES = [
     "",
     "ДЕНЬ 1 — А КАК Я СЮДА ПОПАЛ?",
@@ -60,6 +63,8 @@ var people_meter_label: Label
 var army_meter_label: Label
 var trezh_meter_label: Label
 var chronicle: Array[String] = []
+var update_request: HTTPRequest
+var update_check_in_progress = false
 
 func _ready():
     rng.randomize()
@@ -67,6 +72,7 @@ func _ready():
     _load_saved_game()
     _build_world()
     _build_ui()
+    _setup_update_checker()
 
 func _build_world():
     var env_node = WorldEnvironment.new()
@@ -636,6 +642,11 @@ func _build_ui():
     credits_button.pressed.connect(_show_asset_credits)
     intro.add_child(credits_button)
 
+    var update_button = _new_button("ПРОВЕРИТЬ ОБНОВЛЕНИЯ", Color("#75a9d1"))
+    update_button.custom_minimum_size = Vector2(0, 46)
+    update_button.pressed.connect(_check_for_updates)
+    intro.add_child(update_button)
+
     game_ui = Control.new()
     game_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_child(game_ui)
@@ -740,6 +751,73 @@ func _show_asset_credits():
     dialog.close_requested.connect(dialog.queue_free)
     add_child(dialog)
     dialog.popup_centered(Vector2i(720, 430))
+
+func _setup_update_checker():
+    update_request = HTTPRequest.new()
+    update_request.timeout = 20.0
+    update_request.use_threads = true
+    update_request.request_completed.connect(_on_update_check_completed)
+    add_child(update_request)
+
+func _check_for_updates():
+    if update_check_in_progress:
+        _show_notice("ПРОВЕРКА УЖЕ ИДЁТ", "Подожди немного — игра уже проверяет GitHub.")
+        return
+    if not is_instance_valid(update_request):
+        _show_notice("ОБНОВЛЕНИЯ НЕДОСТУПНЫ", "Не удалось запустить проверку обновлений. Перезапусти игру и попробуй ещё раз.")
+        return
+    update_check_in_progress = true
+    var headers = PackedStringArray([
+        "Accept: application/vnd.github+json",
+        "User-Agent: Divanny-President-Android"
+    ])
+    var error = update_request.request(UPDATE_RELEASE_API, headers, HTTPClient.METHOD_GET)
+    if error != OK:
+        update_check_in_progress = false
+        _show_notice("НЕТ СОЕДИНЕНИЯ", "Не удалось связаться с GitHub. Проверь подключение к интернету.")
+
+func _on_update_check_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray):
+    update_check_in_progress = false
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+        _show_notice("ПРОВЕРКА НЕ УДАЛАСЬ", "GitHub пока не ответил. Проверь интернет и попробуй ещё раз позже.")
+        return
+    var parsed = JSON.parse_string(body.get_string_from_utf8())
+    if not (parsed is Dictionary):
+        _show_notice("ОШИБКА ОБНОВЛЕНИЯ", "Сервер вернул непонятный ответ. Попробуй позже.")
+        return
+    var release_name = str(parsed.get("name", ""))
+    var remote_build = -1
+    var marker = "Android build "
+    if release_name.begins_with(marker):
+        remote_build = int(release_name.trim_prefix(marker))
+    if remote_build <= 0:
+        _show_notice("ОБНОВЛЕНИЕ НЕ НАЙДЕНО", "На GitHub пока нет опубликованной сборки. Попробуй позже.")
+        return
+    if remote_build <= GAME_BUILD_NUMBER:
+        _show_notice("У ТЕБЯ ПОСЛЕДНЯЯ ВЕРСИЯ", "Установлена сборка %d. Новых обновлений пока нет." % GAME_BUILD_NUMBER)
+        return
+    var release_url = str(parsed.get("html_url", ""))
+    if release_url.is_empty():
+        _show_notice("ОШИБКА ОБНОВЛЕНИЯ", "Страница загрузки не найдена.")
+        return
+    var dialog = ConfirmationDialog.new()
+    dialog.title = "ДОСТУПНО ОБНОВЛЕНИЕ"
+    dialog.dialog_text = "Найдена сборка %d (сейчас установлена %d). Открыть страницу загрузки APK? Выбери там ARMv7 (32-bit) или ARM64 (64-bit). После загрузки Android попросит подтвердить установку." % [remote_build, GAME_BUILD_NUMBER]
+    dialog.ok_button_text = "ОТКРЫТЬ ЗАГРУЗКУ"
+    dialog.cancel_button_text = "ПОЗЖЕ"
+    dialog.confirmed.connect(func(): OS.shell_open(release_url))
+    dialog.close_requested.connect(dialog.queue_free)
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(650, 280))
+
+func _show_notice(title_text: String, body_text: String):
+    var dialog = AcceptDialog.new()
+    dialog.title = title_text
+    dialog.dialog_text = body_text
+    dialog.confirmed.connect(dialog.queue_free)
+    dialog.close_requested.connect(dialog.queue_free)
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(560, 220))
 
 func _show_chronicle():
     var dialog = AcceptDialog.new()
@@ -1117,6 +1195,7 @@ func _refresh_ui():
                 _add_action_button("ОТВЕТИТЬ ПАПКОЙ", "gena_folder", Color("#e6d29a"))
                 _add_action_button("СКАЗАТЬ: «БЫЛО ВЕСЕЛО»", "honest", Color("#d49b42"))
     _add_action_button("ХРОНИКА", "chronicle", Color("#8ba6b7"))
+    _add_action_button("ПРОВЕРИТЬ ОБНОВЛЕНИЯ", "updates", Color("#75a9d1"))
 
 func _add_action_button(label_text: String, action_id: String, color: Color):
     var button = _new_button(label_text, color)
@@ -1125,6 +1204,9 @@ func _add_action_button(label_text: String, action_id: String, color: Color):
     actions_grid.add_child(button)
 
 func _on_action(action_id: String):
+    if action_id == "updates":
+        _check_for_updates()
+        return
     if action_id == "chronicle":
         _show_chronicle()
         return
