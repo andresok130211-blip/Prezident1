@@ -73,7 +73,6 @@ func _build_world():
     _make_box(room, "BackWallRight", Vector3(3.65, 2.35, -4.25), Vector3(2.7, 5.0, 0.22), Color("#29435a"))
     _make_box(room, "LeftWall", Vector3(-5.0, 2.2, 0), Vector3(0.22, 4.8, 8.5), Color("#344b60"))
     _make_box(room, "RightWall", Vector3(5.0, 2.2, 0), Vector3(0.22, 4.8, 8.5), Color("#344b60"))
-    _make_box(room, "WindowGlass", Vector3(0, 2.55, -4.28), Vector3(4.45, 2.75, 0.07), Color("#6bacc9"))
     _make_box(room, "WindowTop", Vector3(0, 4.0, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
     _make_box(room, "WindowBottom", Vector3(0, 1.12, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
     _make_box(room, "WindowMiddle", Vector3(0, 2.55, -4.12), Vector3(0.12, 2.85, 0.22), Color("#d1d5dd"))
