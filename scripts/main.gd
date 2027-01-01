@@ -14,6 +14,9 @@ const DAY_TITLES = [
 var rng = RandomNumberGenerator.new()
 var day = 1
 var started = false
+var has_save = false
+var save_error_notified = false
+var material_cache: Dictionary = {}
 var game_over = false
 var won = false
 
@@ -52,6 +55,8 @@ var actions_grid
 
 func _ready():
     rng.randomize()
+    Engine.max_fps = 60
+    _load_saved_game()
     _build_world()
     _build_ui()
 
@@ -96,6 +101,19 @@ func _build_world():
     _make_box(room, "WindowMiddle", Vector3(0, 2.55, -4.12), Vector3(0.12, 2.85, 0.22), Color("#d1d5dd"))
     _make_city_view()
 
+    _make_box(room, "CeilingLightBase", Vector3(0, 4.55, -0.3), Vector3(1.65, 0.08, 0.55), Color("#d7cba9"))
+    _make_box(room, "CeilingLightGlow", Vector3(0, 4.48, -0.3), Vector3(1.38, 0.025, 0.35), Color("#ffe8a8"))
+    _make_box(room, "OfficeRug", Vector3(0, -0.005, -1.85), Vector3(5.4, 0.035, 3.0), Color("#314b61"))
+    _make_box(room, "OfficeRugBorder", Vector3(0, 0.016, -1.85), Vector3(5.08, 0.012, 2.68), Color("#c59c59"))
+    _make_box(room, "BookcaseBack", Vector3(4.15, 1.65, 0.15), Vector3(0.95, 3.3, 0.22), Color("#62452f"))
+    for shelf_y in [0.55, 1.35, 2.15, 2.95]:
+        _make_box(room, "BookcaseShelf", Vector3(4.15, shelf_y, 0.32), Vector3(0.92, 0.09, 0.58), Color("#9a7047"))
+    var book_colors = [Color("#bd6256"), Color("#d4b36a"), Color("#608d86"), Color("#6e7fa7")]
+    for row_index in range(3):
+        for book_index in range(4):
+            var book_x = 3.83 + float(book_index) * 0.2
+            var book_y = 0.9 + float(row_index) * 0.8
+            _make_box(room, "Book_%d_%d" % [row_index, book_index], Vector3(book_x, book_y, 0.28), Vector3(0.14, 0.48, 0.28), book_colors[(row_index + book_index) % book_colors.size()])
     _make_box(room, "PresidentDeskTop", Vector3(0, 1.05, 0.4), Vector3(3.9, 0.2, 1.35), Color("#70482f"))
     for x in [-1.65, 1.65]:
         for z in [-0.08, 0.88]:
@@ -108,6 +126,17 @@ func _build_world():
     _make_box(room, "FolderRed", Vector3(1.15, 1.18, 0.28), Vector3(0.72, 0.07, 0.52), Color("#cf5650"))
     _make_box(room, "DeskPhone", Vector3(-1.55, 1.22, -0.15), Vector3(0.42, 0.13, 0.3), Color("#282f38"))
     _make_box(room, "PhoneScreen", Vector3(-1.55, 1.3, -0.12), Vector3(0.25, 0.025, 0.12), Color("#8ce8ce"))
+    _make_cylinder(room, "CoffeeMug", Vector3(1.65, 1.23, -0.08), 0.13, 0.22, Color("#eee5d3"), 12)
+    _make_cylinder(room, "CoffeeSurface", Vector3(1.65, 1.345, -0.08), 0.105, 0.015, Color("#4b3023"), 12)
+    _make_box(room, "MugHandle", Vector3(1.79, 1.24, -0.08), Vector3(0.08, 0.12, 0.08), Color("#eee5d3"))
+    var nameplate = Label3D.new()
+    nameplate.name = "PresidentNameplate"
+    nameplate.text = "ВАЛЕРА  •  И.О. ПРЕЗИДЕНТА"
+    nameplate.font_size = 40
+    nameplate.pixel_size = 0.003
+    nameplate.modulate = Color("#f4d58d")
+    nameplate.position = Vector3(0.0, 0.86, 1.105)
+    room.add_child(nameplate)
 
     _make_box(room, "Cabinet", Vector3(-4.15, 1.1, -1.25), Vector3(1.05, 2.2, 0.75), Color("#79523c"))
     for y in [0.55, 1.05, 1.55]:
@@ -126,18 +155,56 @@ func _build_world():
 
 func _make_city_view():
     var colors = [Color("#d69b63"), Color("#89a4ad"), Color("#c9b67c"), Color("#7e9b83")]
+    var window_multimesh = MultiMesh.new()
+    window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    var window_mesh = BoxMesh.new()
+    window_mesh.size = Vector3(0.18, 0.22, 0.035)
+    window_multimesh.mesh = window_mesh
+    window_multimesh.instance_count = 14
+
+    var roof_multimesh = MultiMesh.new()
+    roof_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    var roof_mesh = BoxMesh.new()
+    roof_mesh.size = Vector3(1.28, 0.08, 0.34)
+    roof_multimesh.mesh = roof_mesh
+    roof_multimesh.instance_count = 7
+
+    var window_index = 0
     for i in range(7):
         var x = -5.4 + float(i) * 1.8
         var h = 1.4 + float((i * 7) % 4) * 0.42
         _make_box(room, "CityBlock" + str(i), Vector3(x, 0.45 + h * 0.5, -5.1), Vector3(1.2, h, 0.28), colors[i % colors.size()])
         for j in range(2):
-            _make_box(room, "Window" + str(i) + "_" + str(j), Vector3(x - 0.28 + float(j) * 0.55, 0.6 + h * 0.5, -4.91), Vector3(0.18, 0.22, 0.035), Color("#f5d88b"))
+            var window_x = x - 0.28 + float(j) * 0.55
+            var window_y = 0.6 + h * 0.5
+            window_multimesh.set_instance_transform(window_index, Transform3D(Basis(), Vector3(window_x, window_y, -4.91)))
+            window_index += 1
+        roof_multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x, 0.49 + h, -5.1)))
+
+    var windows = MultiMeshInstance3D.new()
+    windows.name = "CityWindows"
+    windows.multimesh = window_multimesh
+    windows.material_override = _make_material(Color("#f5d88b"))
+    room.add_child(windows)
+
+    var roofs = MultiMeshInstance3D.new()
+    roofs.name = "CityRoofCaps"
+    roofs.multimesh = roof_multimesh
+    roofs.material_override = _make_material(Color("#6b5960"))
+    room.add_child(roofs)
+
     _make_box(room, "Street", Vector3(0, 0.05, -5.35), Vector3(12.5, 0.1, 0.45), Color("#525b63"))
+    for lane_x in [-4.2, -1.4, 1.4, 4.2]:
+        _make_box(room, "StreetMarking", Vector3(lane_x, 0.108, -5.35), Vector3(0.9, 0.015, 0.045), Color("#e5d9b7"))
 
 func _make_material(color: Color) -> StandardMaterial3D:
+    var key = color.to_html(false)
+    if material_cache.has(key):
+        return material_cache[key]
     var mat = StandardMaterial3D.new()
     mat.albedo_color = color
     mat.roughness = 0.93
+    material_cache[key] = mat
     return mat
 
 func _make_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -194,6 +261,18 @@ func _make_character(parent: Node3D, pos: Vector3, coat: Color, skin: Color, wit
     person.add_child(body)
     _make_sphere(person, "Head", Vector3(0, 1.72, 0), 0.31, skin)
     _make_box(person, "Hair", Vector3(0, 1.97, 0), Vector3(0.48, 0.14, 0.43), Color("#4a3b32"))
+    _make_sphere(person, "EarLeft", Vector3(-0.29, 1.72, 0.0), 0.075, skin)
+    _make_sphere(person, "EarRight", Vector3(0.29, 1.72, 0.0), 0.075, skin)
+    for eye_x in [-0.11, 0.11]:
+        _make_sphere(person, "EyeWhite", Vector3(eye_x, 1.77, 0.258), 0.055, Color("#f5eee1"))
+        _make_sphere(person, "EyePupil", Vector3(eye_x, 1.77, 0.305), 0.026, Color("#28313c"))
+        _make_box(person, "Eyebrow", Vector3(eye_x, 1.86, 0.265), Vector3(0.105, 0.025, 0.035), Color("#49372e"))
+    _make_sphere(person, "Nose", Vector3(0, 1.67, 0.3), 0.052, skin)
+    _make_box(person, "Mouth", Vector3(0, 1.565, 0.275), Vector3(0.13, 0.025, 0.035), Color("#8c514d"))
+    _make_box(person, "Tie", Vector3(0, 1.0, 0.315), Vector3(0.13, 0.42, 0.045), Color("#c44e49"))
+    _make_sphere(person, "TieKnot", Vector3(0, 1.2, 0.33), 0.075, Color("#d7b36e"))
+    for button_y in [0.95, 0.82, 0.69]:
+        _make_sphere(person, "JacketButton", Vector3(0, button_y, 0.335), 0.026, Color("#d8bd7a"))
     _make_box(person, "ArmLeft", Vector3(-0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
     _make_box(person, "ArmRight", Vector3(0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
     _make_box(person, "LegLeft", Vector3(-0.17, 0.22, 0.02), Vector3(0.18, 0.45, 0.22), Color("#343b4b"))
@@ -229,7 +308,7 @@ func _build_ui():
     intro.add_child(title)
 
     var subtitle = Label.new()
-    subtitle.text = "7 ДНЕЙ ПИЗДЕЦА\nВалера, 42 года, из Тюмени. Вчера проиграл соседу Гене в карты.\nТеперь у Валеры неделя на посту президента Задрищенской Народной Республики.\n\n100 пропущенных от министров. Записка от Гены. На столе — банка рассола."
+    subtitle.text = "7 ДНЕЙ ПИЗДЕЦА\nВалера, 42 года, безработный. Вчера проиграл в карты соседу Гене из Тюмени.\nТеперь у Валеры неделя на посту президента Задрищенской Народной Республики.\n\n100 пропущенных от министров. Записка от Гены. На столе — банка рассола."
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     subtitle.add_theme_font_size_override("font_size", 19)
@@ -237,9 +316,18 @@ func _build_ui():
     intro.add_child(subtitle)
 
     var start_button = _new_button("НАЧАТЬ ЭТОТ ЦИРК", Color("#d49b42"))
-    start_button.custom_minimum_size = Vector2(0, 68)
-    start_button.pressed.connect(_start_game)
-    intro.add_child(start_button)
+    start_button.custom_minimum_size = Vector2(0, 62)
+    if has_save:
+        start_button.text = "ПРОДОЛЖИТЬ ИГРУ"
+        start_button.pressed.connect(_continue_game)
+        intro.add_child(start_button)
+        var new_button = _new_button("НАЧАТЬ ЗАНОВО", Color("#8ba6b7"))
+        new_button.custom_minimum_size = Vector2(0, 54)
+        new_button.pressed.connect(_new_game)
+        intro.add_child(new_button)
+    else:
+        start_button.pressed.connect(_start_game)
+        intro.add_child(start_button)
 
     game_ui = Control.new()
     game_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -315,11 +403,130 @@ func _new_button(label_text: String, color: Color) -> Button:
     return button
 
 func _start_game():
+    _reset_campaign()
+    _continue_game()
+
+func _continue_game():
     started = true
     intro_panel.hide()
     game_ui.show()
     message = "Записка от Гены: «Валера, я в отпуске. Не проеби страну. Гена».\nАркадий уже стоит у стола и ждёт указаний."
     _refresh_ui()
+    _save_game()
+
+func _new_game():
+    var config = ConfigFile.new()
+    config.set_value("campaign", "saved", false)
+    config.save("user://campaign.cfg")
+    get_tree().reload_current_scene()
+
+func _reset_campaign():
+    day = 1
+    game_over = false
+    won = false
+    papers = 0
+    phone_checked = false
+    broom_count = 0
+    edicts = 0
+    day2_progress = 0
+    day4_progress = 0
+    day5_progress = 0
+    day6_progress = 0
+    boss_hp = 3
+    gena_dodges = 0
+    lawyer_defeated = false
+    final_choice_pending = false
+    gena_fight_started = false
+    conference_good = rng.randi_range(0, 2)
+    trezh = 0
+    people = 55
+    army = 50
+    caps = 12
+    gingerbread = 8
+    folders = 3
+    paper_balls = 3
+    alien_is_minister = false
+    clubs_united = false
+    has_save = false
+
+func _save_game():
+    if not started:
+        return
+    var state = {
+        "day": day,
+        "game_over": game_over,
+        "won": won,
+        "papers": papers,
+        "phone_checked": phone_checked,
+        "broom_count": broom_count,
+        "edicts": edicts,
+        "day2_progress": day2_progress,
+        "day4_progress": day4_progress,
+        "day5_progress": day5_progress,
+        "day6_progress": day6_progress,
+        "boss_hp": boss_hp,
+        "gena_dodges": gena_dodges,
+        "lawyer_defeated": lawyer_defeated,
+        "final_choice_pending": final_choice_pending,
+        "gena_fight_started": gena_fight_started,
+        "conference_good": conference_good,
+        "trezh": trezh,
+        "people": people,
+        "army": army,
+        "caps": caps,
+        "gingerbread": gingerbread,
+        "folders": folders,
+        "paper_balls": paper_balls,
+        "alien_is_minister": alien_is_minister,
+        "clubs_united": clubs_united,
+        "message": message
+    }
+    var config = ConfigFile.new()
+    for key in state:
+        config.set_value("campaign", key, state[key])
+    config.set_value("campaign", "saved", true)
+    var error = config.save("user://campaign.cfg")
+    if error == OK:
+        has_save = true
+        save_error_notified = false
+    elif not save_error_notified:
+        message += "\nАвтосохранение не удалось. Проверь свободное место на устройстве."
+        save_error_notified = true
+
+func _load_saved_game():
+    var config = ConfigFile.new()
+    if config.load("user://campaign.cfg") != OK:
+        return
+    if not bool(config.get_value("campaign", "saved", false)):
+        return
+    day = clampi(int(config.get_value("campaign", "day", 1)), 1, 7)
+    game_over = bool(config.get_value("campaign", "game_over", false))
+    won = bool(config.get_value("campaign", "won", false))
+    papers = int(config.get_value("campaign", "papers", 0))
+    phone_checked = bool(config.get_value("campaign", "phone_checked", false))
+    broom_count = int(config.get_value("campaign", "broom_count", 0))
+    edicts = int(config.get_value("campaign", "edicts", 0))
+    day2_progress = int(config.get_value("campaign", "day2_progress", 0))
+    day4_progress = int(config.get_value("campaign", "day4_progress", 0))
+    day5_progress = int(config.get_value("campaign", "day5_progress", 0))
+    day6_progress = int(config.get_value("campaign", "day6_progress", 0))
+    boss_hp = int(config.get_value("campaign", "boss_hp", 3))
+    gena_dodges = int(config.get_value("campaign", "gena_dodges", 0))
+    lawyer_defeated = bool(config.get_value("campaign", "lawyer_defeated", false))
+    final_choice_pending = bool(config.get_value("campaign", "final_choice_pending", false))
+    gena_fight_started = bool(config.get_value("campaign", "gena_fight_started", false))
+    conference_good = int(config.get_value("campaign", "conference_good", 0))
+    trezh = int(config.get_value("campaign", "trezh", 0))
+    people = int(config.get_value("campaign", "people", 55))
+    army = int(config.get_value("campaign", "army", 50))
+    caps = int(config.get_value("campaign", "caps", 12))
+    gingerbread = int(config.get_value("campaign", "gingerbread", 8))
+    folders = int(config.get_value("campaign", "folders", 3))
+    paper_balls = int(config.get_value("campaign", "paper_balls", 3))
+    alien_is_minister = bool(config.get_value("campaign", "alien_is_minister", false))
+    clubs_united = bool(config.get_value("campaign", "clubs_united", false))
+    message = str(config.get_value("campaign", "message", "Сохранение загружено."))
+    has_save = true
 
 func _inventory_text() -> String:
     return "Инвентарь: веник x%d · папки x%d · бумажные шарики x%d · печати · банка рассола" % [broom_count, folders, paper_balls]
@@ -350,7 +557,7 @@ func _refresh_ui():
         child.queue_free()
 
     if game_over:
-        _add_action_button("СЫГРАТЬ ЕЩЁ РАЗ", "menu", Color("#d49b42"))
+        _add_action_button("НОВАЯ ИГРА", "new_game", Color("#d49b42"))
         return
 
     match day:
@@ -413,6 +620,9 @@ func _add_action_button(label_text: String, action_id: String, color: Color):
 func _on_action(action_id: String):
     if action_id == "menu":
         get_tree().reload_current_scene()
+        return
+    if action_id == "new_game":
+        _new_game()
         return
     if not started or game_over:
         return
@@ -490,10 +700,13 @@ func _on_action(action_id: String):
                 people = maxi(0, people - 3)
                 message = "Ты сделал ход яйцом. Министр обороны просит больше не трогать его фигуры."
         "folder":
-            folders = maxi(0, folders - 1)
-            boss_hp = maxi(0, boss_hp - 1)
-            message = "Папка скользнула по столу и остановилась перед Юристом. Он потерял нить разговора."
-            _check_lawyer()
+            if folders > 0:
+                folders -= 1
+                boss_hp = maxi(0, boss_hp - 1)
+                message = "Папка скользнула по столу и остановилась перед Юристом. Он потерял нить разговора."
+                _check_lawyer()
+            else:
+                message = "Папки закончились. Аркадий предлагает показать Юристу папку с меню столовой, но её уже съели."
         "fire_lawyer":
             boss_hp = maxi(0, boss_hp - 2)
             message = "«Вы уволены!» — сказал ты. Юрист проверил бумагу и пошёл искать отдел кадров."
@@ -512,7 +725,9 @@ func _on_action(action_id: String):
             trezh = mini(100, trezh + 10)
             boss_hp = 1
             lawyer_defeated = false
+            final_choice_pending = false
             message = "Ты подписал указ. Юрист вернулся с одним помощником и ещё одной папкой. Придётся закончить разговор."
+            _save_game()
             _refresh_ui()
             return
         "costume":
@@ -608,7 +823,10 @@ func _on_action(action_id: String):
             if gena_dodges > 0:
                 boss_hp = maxi(0, boss_hp - 1)
                 gena_dodges -= 1
-                message = "Ты отправил Генe папку с его же карточным долгом. Он остановился перечитать мелкий шрифт."
+                message = "Ты отправил Гене папку с его же карточным долгом. Он остановился перечитать мелкий шрифт."
+                if boss_hp <= 0:
+                    _finish_game(true)
+                    message = "Ты вернул Гене всю стопку расписок. Он признал ничью и простил долг. ПОЖИЗНЕННЫЙ ПРЕЗИДЕНТ!"
             else:
                 people = maxi(0, people - 5)
                 message = "Ты бросил папку без подготовки. Она раскрылась в полёте, и все квитанции разлетелись по кабинету."
@@ -621,6 +839,7 @@ func _on_action(action_id: String):
                 message = "Гена пока не впечатлён. Он просит показать, что ты умеешь держать удар папками. Сначала уклонись."
     _check_failure()
     _check_day_progress()
+    _save_game()
     _refresh_ui()
 
 func _conference_answer(answer_id: int):
