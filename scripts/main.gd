@@ -56,6 +56,10 @@ var actions_grid
 var people_bar: ProgressBar
 var army_bar: ProgressBar
 var trezh_bar: ProgressBar
+var people_meter_label: Label
+var army_meter_label: Label
+var trezh_meter_label: Label
+var chronicle: Array[String] = []
 
 func _ready():
     rng.randomize()
@@ -621,7 +625,7 @@ func _build_ui():
         intro.add_child(start_button)
         var new_button = _new_button("НАЧАТЬ ЗАНОВО", Color("#8ba6b7"))
         new_button.custom_minimum_size = Vector2(0, 54)
-        new_button.pressed.connect(_new_game)
+        new_button.pressed.connect(_confirm_new_game)
         intro.add_child(new_button)
     else:
         start_button.pressed.connect(_start_game)
@@ -700,6 +704,12 @@ func _add_meter(parent: HBoxContainer, title_text: String, fill_color: Color) ->
 
     var title_label = Label.new()
     title_label.text = title_text
+    if title_text == "НАРОД":
+        people_meter_label = title_label
+    elif title_text == "АРМИЯ":
+        army_meter_label = title_label
+    elif title_text == "ТРЕШ":
+        trezh_meter_label = title_label
     title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title_label.add_theme_font_size_override("font_size", 10)
     title_label.add_theme_color_override("font_color", Color("#dce5ed"))
@@ -730,6 +740,18 @@ func _show_asset_credits():
     dialog.close_requested.connect(dialog.queue_free)
     add_child(dialog)
     dialog.popup_centered(Vector2i(720, 430))
+
+func _show_chronicle():
+    var dialog = AcceptDialog.new()
+    dialog.title = "ХРОНИКА ПРЕЗИДЕНТСТВА"
+    if chronicle.is_empty():
+        dialog.dialog_text = "Пока записей нет. Сделай первый выбор — и он попадёт в историю страны."
+    else:
+        dialog.dialog_text = chronicle.duplicate().join("\n\n")
+    dialog.confirmed.connect(dialog.queue_free)
+    dialog.close_requested.connect(dialog.queue_free)
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(760, 470))
 
 func _spawn_npc_pack(parent: Node3D, resource_path: String, group_name: String, spawn_position: Vector3, yaw_degrees: float = 0.0) -> bool:
     if not ResourceLoader.exists(resource_path):
@@ -803,9 +825,21 @@ func _continue_game():
             _make_club_props()
         7:
             _make_gena_props()
-    message = "Продолжаем с того же места. Аркадий уже приготовил новую папку."
+    if message.is_empty():
+        message = "Сохранение загружено. Аркадий уже приготовил новую папку."
     _refresh_ui()
     _save_game()
+
+func _confirm_new_game():
+    var dialog = ConfirmationDialog.new()
+    dialog.title = "НАЧАТЬ НОВУЮ КАМПАНИЮ?"
+    dialog.dialog_text = "Текущее сохранение будет заменено. Продолжить?"
+    dialog.ok_button_text = "НАЧАТЬ ЗАНОВО"
+    dialog.cancel_button_text = "ОСТАВИТЬ СОХРАНЕНИЕ"
+    dialog.confirmed.connect(_new_game)
+    dialog.close_requested.connect(dialog.queue_free)
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(560, 220))
 
 func _new_game():
     var config = ConfigFile.new()
@@ -841,6 +875,7 @@ func _reset_campaign():
     alien_is_minister = false
     clubs_united = false
     has_save = false
+    chronicle.clear()
 
 func _save_game():
     if not started:
@@ -872,7 +907,8 @@ func _save_game():
         "paper_balls": paper_balls,
         "alien_is_minister": alien_is_minister,
         "clubs_united": clubs_united,
-        "message": message
+        "message": message,
+        "chronicle": chronicle
     }
     var config = ConfigFile.new()
     for key in state:
@@ -919,7 +955,25 @@ func _load_saved_game():
     alien_is_minister = bool(config.get_value("campaign", "alien_is_minister", false))
     clubs_united = bool(config.get_value("campaign", "clubs_united", false))
     message = str(config.get_value("campaign", "message", "Сохранение загружено."))
+    chronicle.clear()
+    var saved_chronicle = config.get_value("campaign", "chronicle", [])
+    if saved_chronicle is Array:
+        for entry in saved_chronicle:
+            if entry is String:
+                chronicle.append(entry)
     has_save = true
+
+func _record_chronicle_entry(entry_text: String, entry_day: int = -1):
+    var clean_text = entry_text.strip_edges()
+    if clean_text.is_empty():
+        return
+    var day_number = day if entry_day < 0 else entry_day
+    var entry = "ДЕНЬ %d · %s" % [day_number, clean_text]
+    if chronicle.size() > 0 and chronicle[0] == entry:
+        return
+    chronicle.push_front(entry)
+    while chronicle.size() > 16:
+        chronicle.pop_back()
 
 func _inventory_text() -> String:
     return "Инвентарь: веник x%d · папки x%d · бумажные шарики x%d · печати · банка рассола" % [broom_count, folders, paper_balls]
@@ -979,6 +1033,12 @@ func _refresh_ui():
         army_bar.value = clampi(army, 0, 100)
     if is_instance_valid(trezh_bar):
         trezh_bar.value = clampi(trezh, 0, 100)
+    if is_instance_valid(people_meter_label):
+        people_meter_label.text = "НАРОД %d" % clampi(people, 0, 100)
+    if is_instance_valid(army_meter_label):
+        army_meter_label.text = "АРМИЯ %d" % clampi(army, 0, 100)
+    if is_instance_valid(trezh_meter_label):
+        trezh_meter_label.text = "ТРЕШ %d" % clampi(trezh, 0, 100)
     var progress_text = ""
     if day == 1:
         progress_text = "Документы: %d/3 · Телефон: %s · Веник: %d" % [papers, ("проверен" if phone_checked else "звонит"), broom_count]
@@ -1002,6 +1062,7 @@ func _refresh_ui():
 
     if game_over:
         _add_action_button("НОВАЯ ИГРА", "new_game", Color("#d49b42"))
+        _add_action_button("ХРОНИКА", "chronicle", Color("#8ba6b7"))
         return
 
     match day:
@@ -1055,6 +1116,7 @@ func _refresh_ui():
                 _add_action_button("УКЛОНИТЬСЯ ВПРАВО", "dodge", Color("#74c4b0"))
                 _add_action_button("ОТВЕТИТЬ ПАПКОЙ", "gena_folder", Color("#e6d29a"))
                 _add_action_button("СКАЗАТЬ: «БЫЛО ВЕСЕЛО»", "honest", Color("#d49b42"))
+    _add_action_button("ХРОНИКА", "chronicle", Color("#8ba6b7"))
 
 func _add_action_button(label_text: String, action_id: String, color: Color):
     var button = _new_button(label_text, color)
@@ -1063,11 +1125,14 @@ func _add_action_button(label_text: String, action_id: String, color: Color):
     actions_grid.add_child(button)
 
 func _on_action(action_id: String):
+    if action_id == "chronicle":
+        _show_chronicle()
+        return
     if action_id == "menu":
         get_tree().reload_current_scene()
         return
     if action_id == "new_game":
-        _new_game()
+        _confirm_new_game()
         return
     if not started or game_over:
         return
@@ -1284,6 +1349,7 @@ func _on_action(action_id: String):
                 message = "Гена пока не впечатлён. Он просит показать, что ты умеешь держать удар папками. Сначала уклонись."
     _check_failure()
     _check_day_progress()
+    _record_chronicle_entry(message, day)
     _save_game()
     _refresh_ui()
 
@@ -1318,6 +1384,7 @@ func _check_day_progress():
         _advance_day(7)
 
 func _advance_day(next_day: int):
+    _record_chronicle_entry(message, day)
     _clear_event_props()
     day = next_day
     message = "Ночь прошла. Ты всё ещё президент. Это уже подозрительно."
@@ -1345,6 +1412,7 @@ func _advance_day(next_day: int):
         gena_dodges = 0
         gena_fight_started = false
         message = "Звонит Гена: «Валера, я еду. Через час буду. Что ты там натворил?»"
+    _record_chronicle_entry(message, day)
     _refresh_ui()
 
 func _make_crisis_props():
