@@ -68,8 +68,9 @@ func _build_world():
     env.background_color = Color("#1e2e42")
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color("#c5d2e5")
-    env.ambient_light_energy = 0.48
+    env.ambient_light_energy = 0.58
     env.ambient_light_sky_contribution = 0.0
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.0
     env.adjustment_enabled = true
@@ -82,8 +83,13 @@ func _build_world():
     var sun = DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
     sun.light_color = Color("#ffe8cf")
-    sun.light_energy = 1.05
-    sun.shadow_enabled = false
+    sun.light_energy = 1.18
+    sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+    sun.directional_shadow_max_distance = 16.0
+    sun.directional_shadow_fade_start = 0.82
+    sun.shadow_bias = 0.06
+    sun.shadow_normal_bias = 1.4
     add_child(sun)
 
     var room_fill = OmniLight3D.new()
@@ -117,6 +123,9 @@ func _build_world():
     _make_box(room, "WindowTop", Vector3(0, 4.0, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
     _make_box(room, "WindowBottom", Vector3(0, 1.12, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
     _make_box(room, "WindowMiddle", Vector3(0, 2.55, -4.12), Vector3(0.12, 2.85, 0.22), Color("#d1d5dd"))
+    _make_box(room, "WindowSideLeft", Vector3(-2.26, 2.55, -4.12), Vector3(0.1, 2.85, 0.22), Color("#d1d5dd"))
+    _make_box(room, "WindowSideRight", Vector3(2.26, 2.55, -4.12), Vector3(0.1, 2.85, 0.22), Color("#d1d5dd"))
+    _make_box(room, "WindowCrossbar", Vector3(0, 3.35, -4.105), Vector3(4.55, 0.07, 0.12), Color("#aab8c2"))
     _make_city_view()
     _make_office_finish()
 
@@ -284,6 +293,15 @@ func _make_city_view():
     _make_box(room, "SidewalkFront", Vector3(0, 0.16, -5.05), Vector3(12.5, 0.18, 0.28), Color("#b7b4a6"))
     _make_box(room, "Street", Vector3(0, 0.05, -5.35), Vector3(12.5, 0.1, 0.45), Color("#525b63"))
     _make_box(room, "StreetFarCurb", Vector3(0, 0.13, -5.62), Vector3(12.5, 0.14, 0.16), Color("#c5c0ad"))
+    var facade_trim_positions: Array = []
+    var ac_positions: Array = []
+    for building_index in range(7):
+        var building_x = -5.4 + float(building_index) * 1.8
+        var building_h = 1.4 + float((building_index * 7) % 4) * 0.42
+        facade_trim_positions.append(Vector3(building_x, 0.48 + building_h * 0.5, -4.925))
+        ac_positions.append(Vector3(building_x + 0.34, 0.78 + building_h * 0.34, -4.89))
+    _make_multi_box(room, "CityFacadeCenterStrips", Vector3(0.035, 1.7, 0.025), facade_trim_positions, Color("#e0d4b8"))
+    _make_multi_box(room, "CityAirConditioners", Vector3(0.22, 0.16, 0.12), ac_positions, Color("#d2d5d2"))
     for lane_x in [-4.2, -1.4, 1.4, 4.2]:
         _make_box(room, "StreetMarking", Vector3(lane_x, 0.108, -5.35), Vector3(0.9, 0.015, 0.045), Color("#e5d9b7"))
 
@@ -341,6 +359,14 @@ func _make_office_finish():
     _make_box(room, "LeftWallBaseboard", Vector3(-4.86, 0.16, 0.0), Vector3(0.08, 0.22, 8.1), Color("#1d3448"))
     _make_box(room, "RightWallBaseboard", Vector3(4.86, 0.16, 0.0), Vector3(0.08, 0.22, 8.1), Color("#1d3448"))
     _make_box(room, "BackWallCrown", Vector3(0.0, 4.55, -4.08), Vector3(9.25, 0.12, 0.12), Color("#6c7c88"))
+    _make_box(room, "BackWallPanelLower", Vector3(0.0, 0.72, -4.105), Vector3(9.2, 0.95, 0.045), Color("#243c50"))
+    _make_box(room, "BackWallPanelRail", Vector3(0.0, 1.24, -4.06), Vector3(9.2, 0.055, 0.065), Color("#b18b57"))
+    var wall_panel_positions: Array = []
+    for panel_x in [-4.25, -2.85, -1.45, 0.0, 1.45, 2.85, 4.25]:
+        wall_panel_positions.append(Vector3(panel_x, 0.72, -4.065))
+    _make_multi_box(room, "BackWallPanelDividers", Vector3(0.045, 0.92, 0.04), wall_panel_positions, Color("#536d7d"))
+    _make_box(room, "CeilingBeamLeft", Vector3(-4.15, 4.48, 0.0), Vector3(0.14, 0.12, 8.0), Color("#526a7b"))
+    _make_box(room, "CeilingBeamRight", Vector3(4.15, 4.48, 0.0), Vector3(0.14, 0.12, 8.0), Color("#526a7b"))
 
     _make_box(room, "CertificateFrame", Vector3(-3.55, 2.9, -4.08), Vector3(1.2, 0.9, 0.11), Color("#9d774a"))
     _make_box(room, "CertificatePaper", Vector3(-3.55, 2.9, -4.012), Vector3(1.02, 0.72, 0.025), Color("#e7dfc8"))
@@ -360,6 +386,9 @@ func _make_material(color: Color, roughness: float = 0.93, metallic: float = 0.0
     mat.albedo_color = color
     mat.roughness = roughness
     mat.metallic = metallic
+    mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+    mat.clearcoat_enabled = metallic > 0.25
+    mat.clearcoat = 0.22 if metallic > 0.25 else 0.0
     if emission_energy > 0.0:
         mat.emission_enabled = true
         mat.emission = color
