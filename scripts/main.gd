@@ -67,16 +67,31 @@ func _build_world():
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color("#1e2e42")
     env.ambient_light_source = 1
-    env.ambient_light_color = Color("#bdc9dc")
-    env.ambient_light_energy = 0.8
+    env.ambient_light_color = Color("#d4d9e8")
+    env.ambient_light_energy = 0.76
+    env.ambient_light_sky_contribution = 0.0
+    env.adjustment_enabled = true
+    env.adjustment_brightness = 1.025
+    env.adjustment_contrast = 1.08
+    env.adjustment_saturation = 1.12
     env_node.environment = env
     add_child(env_node)
 
     var sun = DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
-    sun.light_energy = 1.15
+    sun.light_color = Color("#ffe8cf")
+    sun.light_energy = 1.05
     sun.shadow_enabled = false
     add_child(sun)
+
+    var room_fill = OmniLight3D.new()
+    room_fill.name = "SoftOfficeFill"
+    room_fill.position = Vector3(0.0, 3.35, 1.0)
+    room_fill.light_color = Color("#c8ddff")
+    room_fill.light_energy = 0.32
+    room_fill.omni_range = 7.0
+    room_fill.shadow_enabled = false
+    add_child(room_fill)
 
     var camera = Camera3D.new()
     camera.position = Vector3(0.0, 3.25, 8.8)
@@ -101,9 +116,11 @@ func _build_world():
     _make_box(room, "WindowBottom", Vector3(0, 1.12, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
     _make_box(room, "WindowMiddle", Vector3(0, 2.55, -4.12), Vector3(0.12, 2.85, 0.22), Color("#d1d5dd"))
     _make_city_view()
+    _make_office_finish()
 
     _make_box(room, "CeilingLightBase", Vector3(0, 4.55, -0.3), Vector3(1.65, 0.08, 0.55), Color("#d7cba9"))
-    _make_box(room, "CeilingLightGlow", Vector3(0, 4.48, -0.3), Vector3(1.38, 0.025, 0.35), Color("#ffe8a8"))
+    var ceiling_glow = _make_box(room, "CeilingLightGlow", Vector3(0, 4.48, -0.3), Vector3(1.38, 0.025, 0.35), Color("#ffe8a8"))
+    ceiling_glow.material_override = _make_material(Color("#ffe8a8"), 0.35, 0.0, 0.8)
     _make_box(room, "OfficeRug", Vector3(0, -0.005, -1.85), Vector3(5.4, 0.035, 3.0), Color("#314b61"))
     _make_box(room, "OfficeRugBorder", Vector3(0, 0.016, -1.85), Vector3(5.08, 0.012, 2.68), Color("#c59c59"))
     _make_box(room, "BookcaseBack", Vector3(4.15, 1.65, 0.15), Vector3(0.95, 3.3, 0.22), Color("#62452f"))
@@ -120,13 +137,29 @@ func _build_world():
         for z in [-0.08, 0.88]:
             _make_box(room, "DeskLeg", Vector3(x, 0.48, z), Vector3(0.16, 1.0, 0.16), Color("#4b3327"))
     _make_box(room, "DeskFront", Vector3(0, 0.73, 1.03), Vector3(3.85, 0.58, 0.12), Color("#805538"))
+    _make_box(room, "DeskDrawerLeft", Vector3(-1.05, 0.79, 1.105), Vector3(1.0, 0.22, 0.045), Color("#986844"))
+    _make_box(room, "DeskDrawerRight", Vector3(1.05, 0.79, 1.105), Vector3(1.0, 0.22, 0.045), Color("#986844"))
+    _make_box(room, "DeskDrawerHandleLeft", Vector3(-1.05, 0.79, 1.135), Vector3(0.24, 0.035, 0.035), Color("#d3b16c"))
+    _make_box(room, "DeskDrawerHandleRight", Vector3(1.05, 0.79, 1.135), Vector3(0.24, 0.035, 0.035), Color("#d3b16c"))
+    _make_box(room, "KeyboardBase", Vector3(0.0, 1.165, 0.64), Vector3(0.78, 0.045, 0.26), Color("#343e4a"))
+    var key_positions: Array = []
+    for key_row in range(3):
+        for key_col in range(11):
+            key_positions.append(Vector3(-0.34 + float(key_col) * 0.068, 1.193, 0.55 + float(key_row) * 0.075))
+    _make_multi_box(room, "KeyboardKeys", Vector3(0.045, 0.012, 0.035), key_positions, Color("#aeb9c4"))
+    _make_box(room, "Mouse", Vector3(0.57, 1.18, 0.64), Vector3(0.12, 0.055, 0.17), Color("#c6d1d8"))
+    _make_box(room, "MouseButton", Vector3(0.57, 1.211, 0.59), Vector3(0.025, 0.008, 0.06), Color("#546777"))
     _make_box(room, "MonitorBody", Vector3(0.15, 1.58, -0.12), Vector3(1.05, 0.68, 0.12), Color("#242c37"))
-    _make_box(room, "MonitorScreen", Vector3(0.15, 1.59, -0.045), Vector3(0.91, 0.51, 0.025), Color("#6ad5bc"))
+    var monitor_screen = _make_box(room, "MonitorScreen", Vector3(0.15, 1.59, -0.045), Vector3(0.91, 0.51, 0.025), Color("#6ad5bc"))
+    monitor_screen.material_override = _make_material(Color("#6ad5bc"), 0.24, 0.0, 1.25)
     _make_box(room, "MonitorStand", Vector3(0.15, 1.2, -0.1), Vector3(0.15, 0.18, 0.12), Color("#454e59"))
+    _make_box(room, "MonitorBezelAccent", Vector3(0.15, 1.94, -0.047), Vector3(0.98, 0.035, 0.028), Color("#586879"))
     _make_box(room, "PaperStack", Vector3(-1.05, 1.18, 0.1), Vector3(0.75, 0.055, 0.55), Color("#f2e9d5"))
     _make_box(room, "FolderRed", Vector3(1.15, 1.18, 0.28), Vector3(0.72, 0.07, 0.52), Color("#cf5650"))
     _make_box(room, "DeskPhone", Vector3(-1.55, 1.22, -0.15), Vector3(0.42, 0.13, 0.3), Color("#282f38"))
-    _make_box(room, "PhoneScreen", Vector3(-1.55, 1.3, -0.12), Vector3(0.25, 0.025, 0.12), Color("#8ce8ce"))
+    var phone_screen = _make_box(room, "PhoneScreen", Vector3(-1.55, 1.3, -0.12), Vector3(0.25, 0.025, 0.12), Color("#8ce8ce"))
+    phone_screen.material_override = _make_material(Color("#8ce8ce"), 0.25, 0.0, 0.9)
+    _make_box(room, "PhoneKeypad", Vector3(-1.55, 1.225, -0.12), Vector3(0.18, 0.012, 0.12), Color("#596674"))
     _make_cylinder(room, "CoffeeMug", Vector3(1.65, 1.23, -0.08), 0.13, 0.22, Color("#eee5d3"), 12)
     _make_cylinder(room, "CoffeeSurface", Vector3(1.65, 1.345, -0.08), 0.105, 0.015, Color("#4b3023"), 12)
     _make_box(room, "MugHandle", Vector3(1.79, 1.24, -0.08), Vector3(0.08, 0.12, 0.08), Color("#eee5d3"))
@@ -142,7 +175,8 @@ func _build_world():
     _make_box(room, "Cabinet", Vector3(-4.15, 1.1, -1.25), Vector3(1.05, 2.2, 0.75), Color("#79523c"))
     for y in [0.55, 1.05, 1.55]:
         _make_box(room, "CabinetShelf", Vector3(-4.15, y, -0.83), Vector3(0.96, 0.06, 0.08), Color("#c19a69"))
-    _make_box(room, "FlagPole", Vector3(4.12, 1.55, -2.8), Vector3(0.07, 3.1, 0.07), Color("#c4c7cc"))
+    var flag_pole = _make_box(room, "FlagPole", Vector3(4.12, 1.55, -2.8), Vector3(0.07, 3.1, 0.07), Color("#c4c7cc"))
+    flag_pole.material_override = _make_material(Color("#c4c7cc"), 0.28, 0.62)
     _make_box(room, "Flag", Vector3(3.78, 2.52, -2.8), Vector3(0.72, 0.48, 0.06), Color("#e3b14a"))
     _make_box(room, "FlagStripe", Vector3(3.78, 2.52, -2.75), Vector3(0.72, 0.12, 0.025), Color("#4b9a77"))
 
@@ -162,13 +196,15 @@ func _clear_event_props():
         child.queue_free()
 
 func _make_city_view():
+    _make_box(room, "DistantSkyBackdrop", Vector3(0.0, 2.75, -5.78), Vector3(13.0, 5.0, 0.16), Color("#658eae"))
+    _make_box(room, "DistantHorizon", Vector3(0.0, 0.28, -5.65), Vector3(13.0, 0.55, 0.2), Color("#718d82"))
     var colors = [Color("#d69b63"), Color("#89a4ad"), Color("#c9b67c"), Color("#7e9b83")]
     var window_multimesh = MultiMesh.new()
     window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
     var window_mesh = BoxMesh.new()
-    window_mesh.size = Vector3(0.18, 0.22, 0.035)
+    window_mesh.size = Vector3(0.22, 0.24, 0.035)
     window_multimesh.mesh = window_mesh
-    window_multimesh.instance_count = 14
+    window_multimesh.instance_count = 42
 
     var roof_multimesh = MultiMesh.new()
     roof_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -182,17 +218,18 @@ func _make_city_view():
         var x = -5.4 + float(i) * 1.8
         var h = 1.4 + float((i * 7) % 4) * 0.42
         _make_box(room, "CityBlock" + str(i), Vector3(x, 0.45 + h * 0.5, -5.1), Vector3(1.2, h, 0.28), colors[i % colors.size()])
-        for j in range(2):
-            var window_x = x - 0.28 + float(j) * 0.55
-            var window_y = 0.6 + h * 0.5
-            window_multimesh.set_instance_transform(window_index, Transform3D(Basis(), Vector3(window_x, window_y, -4.91)))
-            window_index += 1
+        for row_index in range(3):
+            for column_index in range(2):
+                var window_x = x - 0.28 + float(column_index) * 0.55
+                var window_y = 0.45 + (float(row_index) + 0.5) * (h / 3.0)
+                window_multimesh.set_instance_transform(window_index, Transform3D(Basis(), Vector3(window_x, window_y, -4.91)))
+                window_index += 1
         roof_multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x, 0.49 + h, -5.1)))
 
     var windows = MultiMeshInstance3D.new()
     windows.name = "CityWindows"
     windows.multimesh = window_multimesh
-    windows.material_override = _make_material(Color("#f5d88b"))
+    windows.material_override = _make_material(Color("#f5d88b"), 0.38, 0.0, 0.34)
     room.add_child(windows)
 
     var roofs = MultiMeshInstance3D.new()
@@ -201,17 +238,76 @@ func _make_city_view():
     roofs.material_override = _make_material(Color("#6b5960"))
     room.add_child(roofs)
 
+    _make_box(room, "SidewalkFront", Vector3(0, 0.16, -5.05), Vector3(12.5, 0.18, 0.28), Color("#b7b4a6"))
     _make_box(room, "Street", Vector3(0, 0.05, -5.35), Vector3(12.5, 0.1, 0.45), Color("#525b63"))
+    _make_box(room, "StreetFarCurb", Vector3(0, 0.13, -5.62), Vector3(12.5, 0.14, 0.16), Color("#c5c0ad"))
     for lane_x in [-4.2, -1.4, 1.4, 4.2]:
         _make_box(room, "StreetMarking", Vector3(lane_x, 0.108, -5.35), Vector3(0.9, 0.015, 0.045), Color("#e5d9b7"))
 
-func _make_material(color: Color) -> StandardMaterial3D:
-    var key = color.to_html(false)
+    var lamp_positions: Array = []
+    for lamp_x in [-5.25, 5.25]:
+        _make_cylinder(room, "StreetLampPole", Vector3(lamp_x, 1.18, -5.15), 0.045, 2.25, Color("#43515c"), 7)
+        _make_box(room, "StreetLampArm", Vector3(lamp_x + (0.22 if lamp_x < 0.0 else -0.22), 2.22, -5.15), Vector3(0.5, 0.055, 0.07), Color("#43515c"))
+        var lamp = _make_box(room, "StreetLampHead", Vector3(lamp_x + (0.42 if lamp_x < 0.0 else -0.42), 2.18, -5.15), Vector3(0.24, 0.08, 0.12), Color("#ffe0a0"))
+        lamp.material_override = _make_material(Color("#ffe0a0"), 0.3, 0.0, 0.75)
+
+func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
+    var multi = MultiMesh.new()
+    multi.transform_format = MultiMesh.TRANSFORM_3D
+    var mesh = BoxMesh.new()
+    mesh.size = box_size
+    multi.mesh = mesh
+    multi.instance_count = positions.size()
+    for index in range(positions.size()):
+        var point: Vector3 = positions[index]
+        multi.set_instance_transform(index, Transform3D(Basis(), point))
+    var instance = MultiMeshInstance3D.new()
+    instance.name = node_name
+    instance.multimesh = multi
+    instance.material_override = _make_material(color)
+    parent.add_child(instance)
+    return instance
+
+func _make_office_finish():
+    var floor_x_lines: Array = []
+    var floor_z_lines: Array = []
+    for index in range(9):
+        floor_x_lines.append(Vector3(-4.35 + float(index) * 1.08, -0.016, 0.0))
+        floor_z_lines.append(Vector3(0.0, -0.016, -3.7 + float(index) * 0.92))
+    _make_multi_box(room, "FloorInlayX", Vector3(0.012, 0.012, 7.5), floor_x_lines, Color("#8c8d8c"))
+    _make_multi_box(room, "FloorInlayZ", Vector3(8.7, 0.012, 0.012), floor_z_lines, Color("#8c8d8c"))
+
+    var back_trim: Array = []
+    for trim_x in [-4.4, -3.0, -1.5, 0.0, 1.5, 3.0, 4.4]:
+        back_trim.append(Vector3(trim_x, 1.9, -4.105))
+    _make_multi_box(room, "BackWallTrim", Vector3(0.035, 2.1, 0.055), back_trim, Color("#526a7c"))
+    _make_box(room, "BackWallBaseboard", Vector3(0.0, 0.16, -4.09), Vector3(9.25, 0.22, 0.08), Color("#1d3448"))
+    _make_box(room, "LeftWallBaseboard", Vector3(-4.86, 0.16, 0.0), Vector3(0.08, 0.22, 8.1), Color("#1d3448"))
+    _make_box(room, "RightWallBaseboard", Vector3(4.86, 0.16, 0.0), Vector3(0.08, 0.22, 8.1), Color("#1d3448"))
+    _make_box(room, "BackWallCrown", Vector3(0.0, 4.55, -4.08), Vector3(9.25, 0.12, 0.12), Color("#6c7c88"))
+
+    _make_box(room, "CertificateFrame", Vector3(-3.55, 2.9, -4.08), Vector3(1.2, 0.9, 0.11), Color("#9d774a"))
+    _make_box(room, "CertificatePaper", Vector3(-3.55, 2.9, -4.012), Vector3(1.02, 0.72, 0.025), Color("#e7dfc8"))
+    _make_box(room, "CertificateSeal", Vector3(-3.55, 2.72, -3.988), Vector3(0.18, 0.18, 0.035), Color("#b74f47"))
+    _make_box(room, "CertificateHeader", Vector3(-3.55, 3.13, -3.988), Vector3(0.66, 0.045, 0.035), Color("#9d774a"))
+
+    var rug_marks: Array = []
+    for mark_x in [-1.9, -1.25, -0.6, 0.0, 0.6, 1.25, 1.9]:
+        rug_marks.append(Vector3(mark_x, 0.019, -1.85))
+    _make_multi_box(room, "RugPattern", Vector3(0.035, 0.012, 2.35), rug_marks, Color("#526d80"))
+
+func _make_material(color: Color, roughness: float = 0.93, metallic: float = 0.0, emission_energy: float = 0.0) -> StandardMaterial3D:
+    var key = color.to_html(false) + "_" + str(roughness) + "_" + str(metallic) + "_" + str(emission_energy)
     if material_cache.has(key):
         return material_cache[key]
     var mat = StandardMaterial3D.new()
     mat.albedo_color = color
-    mat.roughness = 0.93
+    mat.roughness = roughness
+    mat.metallic = metallic
+    if emission_energy > 0.0:
+        mat.emission_enabled = true
+        mat.emission = color
+        mat.emission_energy_multiplier = emission_energy
     material_cache[key] = mat
     return mat
 
