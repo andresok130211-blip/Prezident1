@@ -128,6 +128,7 @@ func _build_world():
     _make_box(room, "WindowCrossbar", Vector3(0, 3.35, -4.105), Vector3(4.55, 0.07, 0.12), Color("#aab8c2"))
     _make_city_view()
     _make_office_finish()
+    _make_office_detail_pass()
 
     _make_box(room, "CeilingLightBase", Vector3(0, 4.55, -0.3), Vector3(1.65, 0.08, 0.55), Color("#d7cba9"))
     var ceiling_glow = _make_box(room, "CeilingLightGlow", Vector3(0, 4.48, -0.3), Vector3(1.38, 0.025, 0.35), Color("#ffe8a8"))
@@ -325,6 +326,40 @@ func _make_city_view():
     for lens_index in range(3):
         _make_sphere(room, "CityTrafficLightLens", Vector3(3.45, traffic_lens_y[lens_index], -4.685), 0.045, traffic_lens_colors[lens_index])
 
+    var facade_window_sides: Array = []
+    var facade_window_caps: Array = []
+    var facade_window_crossbars: Array = []
+    var facade_window_sills: Array = []
+    var balcony_posts: Array = []
+    var roofline_lips: Array = []
+    var lower_facade_plinths: Array = []
+    for building_index in range(7):
+        var building_x = -5.4 + float(building_index) * 1.8
+        var building_h = 1.4 + float((building_index * 7) % 4) * 0.42
+        for row_index in range(3):
+            for column_index in range(2):
+                var window_x = building_x - 0.28 + float(column_index) * 0.55
+                var window_y = 0.45 + (float(row_index) + 0.5) * (building_h / 3.0)
+                for side_offset in [-0.145, 0.145]:
+                    facade_window_sides.append(Vector3(window_x + side_offset, window_y, -4.875))
+                for cap_offset in [-0.15, 0.15]:
+                    facade_window_caps.append(Vector3(window_x, window_y + cap_offset, -4.875))
+                facade_window_crossbars.append(Vector3(window_x, window_y, -4.87))
+                facade_window_sills.append(Vector3(window_x, window_y - 0.17, -4.855))
+        var balcony_y = 0.45 + building_h * 0.52
+        for post_offset in [-0.36, 0.0, 0.36]:
+            balcony_posts.append(Vector3(building_x + post_offset, balcony_y + 0.13, -4.65))
+        roofline_lips.append(Vector3(building_x, 0.45 + building_h - 0.09, -4.925))
+        lower_facade_plinths.append(Vector3(building_x, 0.51, -4.925))
+
+    _make_multi_box(room, "FacadeWindowSideFrames", Vector3(0.025, 0.31, 0.035), facade_window_sides, Color("#e3d5ba"))
+    _make_multi_box(room, "FacadeWindowTopBottomFrames", Vector3(0.31, 0.025, 0.035), facade_window_caps, Color("#e3d5ba"))
+    _make_multi_box(room, "FacadeWindowCrossbars", Vector3(0.27, 0.018, 0.04), facade_window_crossbars, Color("#8b9ba0"))
+    _make_multi_box(room, "FacadeWindowSills", Vector3(0.35, 0.045, 0.085), facade_window_sills, Color("#a8a69a"))
+    _make_multi_box(room, "BalconyVerticalRails", Vector3(0.035, 0.27, 0.045), balcony_posts, Color("#d0c2a1"))
+    _make_multi_box(room, "FacadeRooflineLips", Vector3(1.26, 0.055, 0.075), roofline_lips, Color("#d1b98f"))
+    _make_multi_box(room, "FacadeLowerPlinths", Vector3(1.22, 0.09, 0.055), lower_facade_plinths, Color("#6c7780"))
+
 func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
     var multi = MultiMesh.new()
     multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -377,6 +412,25 @@ func _make_office_finish():
     for mark_x in [-1.9, -1.25, -0.6, 0.0, 0.6, 1.25, 1.9]:
         rug_marks.append(Vector3(mark_x, 0.019, -1.85))
     _make_multi_box(room, "RugPattern", Vector3(0.035, 0.012, 2.35), rug_marks, Color("#526d80"))
+
+func _make_office_detail_pass():
+    # A compact wall clock gives the office a readable focal detail without another light.
+    var clock_rim = _make_cylinder(room, "OfficeWallClockRim", Vector3(2.65, 3.05, -4.015), 0.38, 0.075, Color("#a9824e"), 20)
+    clock_rim.rotation_degrees.x = 90.0
+    var clock_face = _make_cylinder(room, "OfficeWallClockFace", Vector3(2.65, 3.05, -3.965), 0.32, 0.018, Color("#e8e0ca"), 20)
+    clock_face.rotation_degrees.x = 90.0
+    var clock_hand_hour = _make_box(room, "OfficeClockHourHand", Vector3(2.61, 3.09, -3.945), Vector3(0.035, 0.17, 0.018), Color("#34404a"))
+    clock_hand_hour.rotation_degrees.z = -38.0
+    var clock_hand_minute = _make_box(room, "OfficeClockMinuteHand", Vector3(2.68, 3.105, -3.942), Vector3(0.025, 0.23, 0.018), Color("#34404a"))
+    clock_hand_minute.rotation_degrees.z = 28.0
+    _make_sphere(room, "OfficeClockCenterPin", Vector3(2.65, 3.05, -3.925), 0.045, Color("#b34d43"))
+    var clock_marks: Array = [
+        Vector3(2.65, 3.31, -3.935),
+        Vector3(2.91, 3.05, -3.935),
+        Vector3(2.65, 2.79, -3.935),
+        Vector3(2.39, 3.05, -3.935)
+    ]
+    _make_multi_box(room, "OfficeClockCardinalMarks", Vector3(0.025, 0.07, 0.012), clock_marks, Color("#8f774f"))
 
 func _make_material(color: Color, roughness: float = 0.93, metallic: float = 0.0, emission_energy: float = 0.0) -> StandardMaterial3D:
     var key = color.to_html(false) + "_" + str(roughness) + "_" + str(metallic) + "_" + str(emission_energy)
