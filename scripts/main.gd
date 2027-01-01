@@ -246,7 +246,7 @@ func _build_ui():
     info_panel.anchor_left = 0.07
     info_panel.anchor_top = 0.18
     info_panel.anchor_right = 0.93
-    info_panel.anchor_bottom = 0.52
+    info_panel.anchor_bottom = 0.46
     info_panel.add_theme_stylebox_override("panel", _panel_style(Color("#122437"), 0.92))
     game_ui.add_child(info_panel)
     story_label = Label.new()
@@ -259,7 +259,7 @@ func _build_ui():
 
     var action_panel = PanelContainer.new()
     action_panel.anchor_left = 0.025
-    action_panel.anchor_top = 0.57
+    action_panel.anchor_top = 0.48
     action_panel.anchor_right = 0.975
     action_panel.anchor_bottom = 0.985
     action_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.96))
@@ -287,7 +287,7 @@ func _panel_style(color: Color, alpha: float) -> StyleBoxFlat:
 func _new_button(label_text: String, color: Color) -> Button:
     var button = Button.new()
     button.text = label_text
-    button.custom_minimum_size = Vector2(0, 58)
+    button.custom_minimum_size = Vector2(0, 54)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 19)
     button.add_theme_color_override("font_color", Color("#18202a"))
@@ -355,6 +355,7 @@ func _on_action(action_id: String):
     match action_id:
         "phone":
             phone_checked = true
+            _check_day_one()
             trezh += 3
             message = "На телефоне 100 пропущенных от министров. Последнее сообщение: «Мы уже всё решили, только скажите что-нибудь уверенное»."
             _random_event()
