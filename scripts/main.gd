@@ -624,7 +624,7 @@ func _build_ui():
         start_button.pressed.connect(_start_game)
         intro.add_child(start_button)
 
-    var credits_button = _new_button("АВТОРЫ 3D-МОДЕЛЕЙ", Color("#667f97"))
+    var credits_button = _new_button("ИСТОЧНИКИ NPC-МОДЕЛЕЙ", Color("#667f97"))
     credits_button.custom_minimum_size = Vector2(0, 42)
     credits_button.pressed.connect(_show_asset_credits)
     intro.add_child(credits_button)
@@ -679,8 +679,8 @@ func _build_ui():
 
 func _show_asset_credits():
     var dialog = AcceptDialog.new()
-    dialog.title = "АВТОРЫ 3D-МОДЕЛЕЙ"
-    dialog.dialog_text = "20 NPC Characters Pack - Lowpoly\nАвтор: ANTISEMITIC\nSketchfab: https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nCitizen NPC Pack 1 Character Lowpoly Mobile\nАвтор: 00amza\nSketchfab: https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nЛицензия: https://creativecommons.org/licenses/by/4.0/\nМодели адаптированы: выбраны отдельные персонажи, уменьшено разрешение текстур."
+    dialog.title = "ИСТОЧНИКИ NPC-МОДЕЛЕЙ"
+    dialog.dialog_text = "В текущей версии репозитория файлы GLB этих наборов ещё не включены. Пока игра использует процедурных персонажей-заглушки.\n\nПланируемые источники:\n\n20 NPC Characters Pack - Lowpoly\nАвтор: ANTISEMITIC\nSketchfab: https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nCitizen NPC Pack 1 Character Lowpoly Mobile\nАвтор: 00amza\nSketchfab: https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nЛицензия: https://creativecommons.org/licenses/by/4.0/."
     dialog.confirmed.connect(dialog.queue_free)
     dialog.close_requested.connect(dialog.queue_free)
     add_child(dialog)

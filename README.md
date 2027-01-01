@@ -36,13 +36,14 @@
 - Android export preset ориентирован на ARMv7 (32-bit).
 
 ## NPC-модели и лицензии
-- День 2: группа из шести low-poly NPC из набора **20 NPC Characters Pack - Lowpoly** (ANTISEMITIC).
-- День 6: четыре гражданских NPC из **Citizen NPC Pack 1 Character Lowpoly Mobile** (00amza).
-- Для слабых Android-устройств подготовлены облегчённые версии: выбраны 6 и 4 персонажа соответственно, текстуры уменьшены до максимальной стороны 256 px. В каждой сцене одновременно загружается только нужная группа.
-- В стартовом меню есть окно «Авторы 3D-моделей» с авторами, страницами Sketchfab и лицензией CC BY 4.0.
-- Модели из загруженных GLB не содержат скелета и анимационных клипов; сейчас это статичные NPC. Облегчённые файлы и assets/npc/ATTRIBUTION.md находятся в приложенном NPC add-on архиве; для появления импортированных моделей скопируйте его папку assets/npc/ в корень репозитория.
+- В репозитории сейчас присутствует только файл атрибуции `assets/npc/ATTRIBUTION.md`; сами GLB-модели не загружены.
+- Поэтому дни 2 и 6 пока используют процедурных персонажей-заглушки через резервный путь в коде. Готовые low-poly модели ещё не отображаются в APK.
+- Для последующего подключения выбраны два источника с лицензией CC BY 4.0:
+  - **20 NPC Characters Pack - Lowpoly** — ANTISEMITIC: https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4
+  - **Citizen NPC Pack 1 Character Lowpoly Mobile** — 00amza: https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c
+- В стартовом меню окно источников NPC честно сообщает, что GLB-файлы пока не включены. После добавления моделей нужно сохранить атрибуцию авторов и лицензию CC BY 4.0.
 
-**Атрибуция:** ANTISEMITIC, «20 NPC Characters Pack - Lowpoly», https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4; 00amza, «Citizen NPC Pack 1 Character Lowpoly Mobile», https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c. Оба набора — CC BY 4.0: https://creativecommons.org/licenses/by/4.0/.
+**Лицензия:** https://creativecommons.org/licenses/by/4.0/.
 
 ## Запуск
 Откройте папку проекта в Godot 4.3 и запустите `main.tscn`.
