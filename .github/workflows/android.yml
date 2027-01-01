@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-armv7-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   export-android:
     name: Export Android 32-bit APK
@@ -51,10 +55,13 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
+      - name: Smoke test main scene
+        run: godot --headless --path . --quit-after 3
+
       - name: Export ARMv7 APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android 32-bit" build/divanny_prezident_armv7.apk
+          godot --headless --verbose --path . --export-debug "Android 32-bit" build/divanny_prezident_armv7.apk
           test -s build/divanny_prezident_armv7.apk
 
       - name: Upload APK artifact
