@@ -1,4 +1,4 @@
-name: Android APK (ARMv7 32-bit)
+name: Android APK (ARMv7 + ARM64)
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-armv7-${{ github.ref }}
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   export-android:
-    name: Export Android 32-bit APK
+    name: Export Android APKs (32-bit + 64-bit)
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -58,16 +58,29 @@ jobs:
       - name: Smoke test main scene
         run: godot --headless --path . --quit-after 3
 
-      - name: Export ARMv7 APK
+      - name: Export ARMv7 APK (32-bit)
         run: |
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android 32-bit" build/divanny_prezident_armv7.apk
           test -s build/divanny_prezident_armv7.apk
 
-      - name: Upload APK artifact
+      - name: Export ARM64 APK (64-bit)
+        run: |
+          godot --headless --verbose --path . --export-debug "Android 64-bit" build/divanny_prezident_arm64.apk
+          test -s build/divanny_prezident_arm64.apk
+
+      - name: Upload ARMv7 APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: divanny-prezident-android-armv7
           path: build/divanny_prezident_armv7.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ARM64 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: divanny-prezident-android-arm64
+          path: build/divanny_prezident_arm64.apk
           if-no-files-found: error
           retention-days: 30
