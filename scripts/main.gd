@@ -66,10 +66,12 @@ func _build_world():
     var env = Environment.new()
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color("#1e2e42")
-    env.ambient_light_source = 1
-    env.ambient_light_color = Color("#d4d9e8")
-    env.ambient_light_energy = 0.76
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color("#c5d2e5")
+    env.ambient_light_energy = 0.48
     env.ambient_light_sky_contribution = 0.0
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.0
     env.adjustment_enabled = true
     env.adjustment_brightness = 1.025
     env.adjustment_contrast = 1.08
@@ -187,6 +189,36 @@ func _build_world():
 
     _make_character(room, Vector3(-2.55, 0.0, -0.85), Color("#4e7895"), Color("#d5ad87"), false)
     _make_character(room, Vector3(2.7, 0.0, -1.05), Color("#7a6e9c"), Color("#d6ad8e"), false)
+    _make_office_props()
+
+func _make_office_props():
+    # A compact visitor sofa and side table make the office feel inhabited.
+    _make_box(room, "VisitorSofaBase", Vector3(-3.55, 0.36, 1.05), Vector3(1.55, 0.28, 0.72), Color("#334f66"))
+    _make_box(room, "VisitorSofaBack", Vector3(-3.55, 0.83, 0.72), Vector3(1.55, 0.76, 0.18), Color("#405f78"))
+    _make_box(room, "VisitorSofaArmLeft", Vector3(-4.32, 0.58, 1.03), Vector3(0.18, 0.52, 0.72), Color("#294256"))
+    _make_box(room, "VisitorSofaArmRight", Vector3(-2.78, 0.58, 1.03), Vector3(0.18, 0.52, 0.72), Color("#294256"))
+    for cushion_x in [-3.95, -3.55, -3.15]:
+        _make_box(room, "VisitorSofaCushion", Vector3(cushion_x, 0.56, 0.98), Vector3(0.34, 0.12, 0.48), Color("#67869a"))
+    for leg_x in [-4.18, -2.92]:
+        _make_box(room, "VisitorSofaLeg", Vector3(leg_x, 0.12, 1.12), Vector3(0.08, 0.24, 0.08), Color("#5b4536"))
+
+    _make_cylinder(room, "SideTableTop", Vector3(-2.5, 0.56, 1.05), 0.42, 0.09, Color("#8b6547"), 12)
+    _make_cylinder(room, "SideTableStem", Vector3(-2.5, 0.31, 1.05), 0.07, 0.42, Color("#594433"), 8)
+    _make_cylinder(room, "SideTableFoot", Vector3(-2.5, 0.09, 1.05), 0.28, 0.08, Color("#594433"), 10)
+    _make_cylinder(room, "SideTablePlantPot", Vector3(-2.5, 0.68, 1.05), 0.12, 0.18, Color("#b46a43"), 8)
+    _make_sphere(room, "SideTablePlant", Vector3(-2.5, 0.85, 1.05), 0.2, Color("#5b9a68"))
+
+    # A small desk lamp adds a warm highlight without adding another real-time light.
+    _make_cylinder(room, "DeskLampBase", Vector3(-1.82, 1.18, 0.38), 0.16, 0.055, Color("#bd985c"), 12)
+    _make_box(room, "DeskLampStem", Vector3(-1.82, 1.42, 0.38), Vector3(0.055, 0.46, 0.055), Color("#b9955d"))
+    _make_cylinder(room, "DeskLampShade", Vector3(-1.82, 1.66, 0.38), 0.22, 0.18, Color("#d7bb82"), 12)
+    var lamp_face = _make_box(room, "DeskLampFace", Vector3(-1.82, 1.56, 0.38), Vector3(0.25, 0.025, 0.25), Color("#ffe1a4"))
+    lamp_face.material_override = _make_material(Color("#ffe1a4"), 0.45, 0.0, 0.5)
+
+    # Small award on the bookcase.
+    _make_box(room, "ShelfAwardBase", Vector3(4.14, 0.72, 0.34), Vector3(0.28, 0.09, 0.22), Color("#9b7548"))
+    _make_cylinder(room, "ShelfAwardStem", Vector3(4.14, 0.91, 0.34), 0.045, 0.3, Color("#d3b56d"), 8)
+    _make_sphere(room, "ShelfAwardTop", Vector3(4.14, 1.08, 0.34), 0.12, Color("#e1bd69"))
 
 func _clear_event_props():
     if not is_instance_valid(event_props):
@@ -212,6 +244,9 @@ func _make_city_view():
     roof_mesh.size = Vector3(1.28, 0.08, 0.34)
     roof_multimesh.mesh = roof_mesh
     roof_multimesh.instance_count = 7
+    var balcony_decks: Array = []
+    var balcony_rails: Array = []
+    var roof_antennas: Array = []
 
     var window_index = 0
     for i in range(7):
@@ -225,6 +260,14 @@ func _make_city_view():
                 window_multimesh.set_instance_transform(window_index, Transform3D(Basis(), Vector3(window_x, window_y, -4.91)))
                 window_index += 1
         roof_multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x, 0.49 + h, -5.1)))
+        var balcony_y = 0.45 + h * 0.52
+        balcony_decks.append(Vector3(x, balcony_y, -4.79))
+        balcony_rails.append(Vector3(x, balcony_y + 0.13, -4.68))
+        roof_antennas.append(Vector3(x + 0.28, 0.68 + h, -5.1))
+
+    _make_multi_box(room, "CityBalconyDecks", Vector3(0.96, 0.055, 0.22), balcony_decks, Color("#68747a"))
+    _make_multi_box(room, "CityBalconyRails", Vector3(0.84, 0.055, 0.045), balcony_rails, Color("#d0c2a1"))
+    _make_multi_box(room, "CityRoofAntennas", Vector3(0.035, 0.34, 0.035), roof_antennas, Color("#59616b"))
 
     var windows = MultiMeshInstance3D.new()
     windows.name = "CityWindows"
@@ -249,6 +292,18 @@ func _make_city_view():
         _make_box(room, "StreetLampArm", Vector3(lamp_x + (0.22 if lamp_x < 0.0 else -0.22), 2.22, -4.82), Vector3(0.5, 0.055, 0.07), Color("#43515c"))
         var lamp = _make_box(room, "StreetLampHead", Vector3(lamp_x + (0.42 if lamp_x < 0.0 else -0.42), 2.18, -4.82), Vector3(0.24, 0.08, 0.12), Color("#ffe0a0"))
         lamp.material_override = _make_material(Color("#ffe0a0"), 0.3, 0.0, 0.75)
+
+    # Trees on the distant sidewalk add scale to the miniature town.
+    for tree_x in [-2.7, 2.7]:
+        _make_cylinder(room, "CityTreeTrunk", Vector3(tree_x, 0.53, -4.83), 0.075, 0.92, Color("#70513a"), 7)
+        _make_sphere(room, "CityTreeCrown", Vector3(tree_x, 1.18, -4.83), 0.48, Color("#56845f"))
+        _make_sphere(room, "CityTreeCrownHighlight", Vector3(tree_x - 0.18, 1.32, -4.79), 0.28, Color("#77a66e"))
+
+    # Traffic light is a recognizable city detail, kept static and low-poly.
+    _make_box(room, "CityTrafficLightPole", Vector3(3.45, 0.92, -4.76), Vector3(0.055, 1.8, 0.055), Color("#43515c"))
+    _make_box(room, "CityTrafficLightBody", Vector3(3.45, 1.72, -4.76), Vector3(0.19, 0.52, 0.12), Color("#343d46"))
+    for light_y in [1.88, 1.73, 1.58]:
+        _make_sphere(room, "CityTrafficLightLens", Vector3(3.45, light_y, -4.685), 0.045, Color("#d2ba8a"))
 
 func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
     var multi = MultiMesh.new()
@@ -372,16 +427,35 @@ func _make_character(parent: Node3D, pos: Vector3, coat: Color, skin: Color, wit
         _make_box(person, "Eyebrow", Vector3(eye_x, 1.86, 0.265), Vector3(0.105, 0.025, 0.035), Color("#49372e"))
     _make_sphere(person, "Nose", Vector3(0, 1.67, 0.3), 0.052, skin)
     _make_box(person, "Mouth", Vector3(0, 1.565, 0.275), Vector3(0.13, 0.025, 0.035), Color("#8c514d"))
-    _make_box(person, "Tie", Vector3(0, 1.0, 0.315), Vector3(0.13, 0.42, 0.045), Color("#c44e49"))
-    _make_sphere(person, "TieKnot", Vector3(0, 1.2, 0.33), 0.075, Color("#d7b36e"))
+    _make_box(person, "ShirtFront", Vector3(0, 1.08, 0.342), Vector3(0.25, 0.52, 0.035), Color("#e9e2d4"))
+    var lapel_left = _make_box(person, "JacketLapelLeft", Vector3(-0.13, 1.18, 0.365), Vector3(0.105, 0.34, 0.035), Color("#d2d9de"))
+    lapel_left.rotation_degrees.z = 22.0
+    var lapel_right = _make_box(person, "JacketLapelRight", Vector3(0.13, 1.18, 0.365), Vector3(0.105, 0.34, 0.035), Color("#d2d9de"))
+    lapel_right.rotation_degrees.z = -22.0
+    _make_box(person, "Tie", Vector3(0, 1.0, 0.39), Vector3(0.13, 0.42, 0.045), Color("#c44e49"))
+    _make_sphere(person, "TieKnot", Vector3(0, 1.2, 0.405), 0.075, Color("#d7b36e"))
     for button_y in [0.95, 0.82, 0.69]:
-        _make_sphere(person, "JacketButton", Vector3(0, button_y, 0.335), 0.026, Color("#d8bd7a"))
-    _make_box(person, "ArmLeft", Vector3(-0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
-    _make_box(person, "ArmRight", Vector3(0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
+        _make_sphere(person, "JacketButton", Vector3(0, button_y, 0.38), 0.026, Color("#d8bd7a"))
+    _make_box(person, "ChestPocket", Vector3(-0.22, 1.16, 0.365), Vector3(0.16, 0.18, 0.035), coat.darkened(0.12))
+    _make_box(person, "PocketSquare", Vector3(-0.22, 1.22, 0.39), Vector3(0.09, 0.065, 0.025), Color("#e9d9ac"))
+    _make_box(person, "Belt", Vector3(0, 0.48, 0.27), Vector3(0.48, 0.075, 0.06), Color("#242d38"))
+    _make_box(person, "BeltBuckle", Vector3(0, 0.48, 0.31), Vector3(0.09, 0.085, 0.025), Color("#d6b66e"))
+    var arm_left = _make_box(person, "ArmLeft", Vector3(-0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
+    var arm_right = _make_box(person, "ArmRight", Vector3(0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
+    _make_box(person, "SleeveCuffLeft", Vector3(-0.43, 0.61, 0.02), Vector3(0.19, 0.08, 0.21), coat.lightened(0.12))
+    _make_box(person, "SleeveCuffRight", Vector3(0.43, 0.61, 0.02), Vector3(0.19, 0.08, 0.21), coat.lightened(0.12))
+    _make_sphere(person, "HandLeft", Vector3(-0.43, 0.55, 0.04), 0.09, skin)
+    _make_sphere(person, "HandRight", Vector3(0.43, 0.55, 0.04), 0.09, skin)
     _make_box(person, "LegLeft", Vector3(-0.17, 0.22, 0.02), Vector3(0.18, 0.45, 0.22), Color("#343b4b"))
     _make_box(person, "LegRight", Vector3(0.17, 0.22, 0.02), Vector3(0.18, 0.45, 0.22), Color("#343b4b"))
+    _make_box(person, "ShoeLeft", Vector3(-0.17, 0.075, 0.105), Vector3(0.24, 0.13, 0.38), Color("#252a31"))
+    _make_box(person, "ShoeRight", Vector3(0.17, 0.075, 0.105), Vector3(0.24, 0.13, 0.38), Color("#252a31"))
+    _make_box(person, "ShoeSoleLeft", Vector3(-0.17, 0.025, 0.105), Vector3(0.245, 0.025, 0.39), Color("#b6a58b"))
+    _make_box(person, "ShoeSoleRight", Vector3(0.17, 0.025, 0.105), Vector3(0.245, 0.025, 0.39), Color("#b6a58b"))
+    _make_box(person, "CoatBadge", Vector3(0.22, 1.32, 0.37), Vector3(0.09, 0.12, 0.035), Color("#d6b66e"))
     if with_hat:
         _make_cylinder(person, "Hat", Vector3(0, 2.08, 0), 0.37, 0.18, Color("#c5a35a"))
+        _make_box(person, "HatBand", Vector3(0, 2.08, 0.185), Vector3(0.55, 0.055, 0.035), Color("#76523b"))
     return person
 
 func _build_ui():
