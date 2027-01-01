@@ -153,6 +153,13 @@ func _build_world():
     _make_character(room, Vector3(-2.55, 0.0, -0.85), Color("#4e7895"), Color("#d5ad87"), false)
     _make_character(room, Vector3(2.7, 0.0, -1.05), Color("#7a6e9c"), Color("#d6ad8e"), false)
 
+func _clear_event_props():
+    if not is_instance_valid(event_props):
+        return
+    for child in event_props.get_children():
+        event_props.remove_child(child)
+        child.queue_free()
+
 func _make_city_view():
     var colors = [Color("#d69b63"), Color("#89a4ad"), Color("#c9b67c"), Color("#7e9b83")]
     var window_multimesh = MultiMesh.new()
@@ -410,7 +417,21 @@ func _continue_game():
     started = true
     intro_panel.hide()
     game_ui.show()
-    message = "Записка от Гены: «Валера, я в отпуске. Не проеби страну. Гена».\nАркадий уже стоит у стола и ждёт указаний."
+    _clear_event_props()
+    match day:
+        2:
+            _make_crisis_props()
+        3:
+            _make_lawyer_props()
+        4:
+            _make_referendum_props()
+        5:
+            _make_alien_props()
+        6:
+            _make_club_props()
+        7:
+            _make_gena_props()
+    message = "Продолжаем с того же места. Аркадий уже приготовил новую папку."
     _refresh_ui()
     _save_game()
 
@@ -873,6 +894,7 @@ func _check_day_progress():
         _advance_day(7)
 
 func _advance_day(next_day: int):
+    _clear_event_props()
     day = next_day
     message = "Ночь прошла. Ты всё ещё президент. Это уже подозрительно."
     if day == 2:
