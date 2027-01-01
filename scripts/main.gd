@@ -244,11 +244,10 @@ func _make_city_view():
     for lane_x in [-4.2, -1.4, 1.4, 4.2]:
         _make_box(room, "StreetMarking", Vector3(lane_x, 0.108, -5.35), Vector3(0.9, 0.015, 0.045), Color("#e5d9b7"))
 
-    var lamp_positions: Array = []
     for lamp_x in [-5.25, 5.25]:
-        _make_cylinder(room, "StreetLampPole", Vector3(lamp_x, 1.18, -5.15), 0.045, 2.25, Color("#43515c"), 7)
-        _make_box(room, "StreetLampArm", Vector3(lamp_x + (0.22 if lamp_x < 0.0 else -0.22), 2.22, -5.15), Vector3(0.5, 0.055, 0.07), Color("#43515c"))
-        var lamp = _make_box(room, "StreetLampHead", Vector3(lamp_x + (0.42 if lamp_x < 0.0 else -0.42), 2.18, -5.15), Vector3(0.24, 0.08, 0.12), Color("#ffe0a0"))
+        _make_cylinder(room, "StreetLampPole", Vector3(lamp_x, 1.18, -4.82), 0.045, 2.25, Color("#43515c"), 7)
+        _make_box(room, "StreetLampArm", Vector3(lamp_x + (0.22 if lamp_x < 0.0 else -0.22), 2.22, -4.82), Vector3(0.5, 0.055, 0.07), Color("#43515c"))
+        var lamp = _make_box(room, "StreetLampHead", Vector3(lamp_x + (0.42 if lamp_x < 0.0 else -0.42), 2.18, -4.82), Vector3(0.24, 0.08, 0.12), Color("#ffe0a0"))
         lamp.material_override = _make_material(Color("#ffe0a0"), 0.3, 0.0, 0.75)
 
 func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
@@ -278,7 +277,7 @@ func _make_office_finish():
     _make_multi_box(room, "FloorInlayZ", Vector3(8.7, 0.012, 0.012), floor_z_lines, Color("#8c8d8c"))
 
     var back_trim: Array = []
-    for trim_x in [-4.4, -3.0, -1.5, 0.0, 1.5, 3.0, 4.4]:
+    for trim_x in [-4.7, -4.0, -3.3, 3.3, 4.0, 4.7]:
         back_trim.append(Vector3(trim_x, 1.9, -4.105))
     _make_multi_box(room, "BackWallTrim", Vector3(0.035, 2.1, 0.055), back_trim, Color("#526a7c"))
     _make_box(room, "BackWallBaseboard", Vector3(0.0, 0.16, -4.09), Vector3(9.25, 0.22, 0.08), Color("#1d3448"))
