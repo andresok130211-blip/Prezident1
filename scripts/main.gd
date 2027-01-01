@@ -53,6 +53,9 @@ var intro_panel
 var stats_label
 var story_label
 var actions_grid
+var people_bar: ProgressBar
+var army_bar: ProgressBar
+var trezh_bar: ProgressBar
 
 func _ready():
     rng.randomize()
@@ -641,12 +644,24 @@ func _build_ui():
     header.anchor_bottom = 0.145
     header.add_theme_stylebox_override("panel", _panel_style(Color("#182d40"), 0.94))
     game_ui.add_child(header)
+    var header_content = VBoxContainer.new()
+    header_content.add_theme_constant_override("separation", 1)
+    header.add_child(header_content)
+
     stats_label = Label.new()
     stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stats_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    stats_label.add_theme_font_size_override("font_size", 16)
+    stats_label.custom_minimum_size = Vector2(0, 22)
+    stats_label.add_theme_font_size_override("font_size", 15)
     stats_label.add_theme_color_override("font_color", Color("#f6f1df"))
-    header.add_child(stats_label)
+    header_content.add_child(stats_label)
+
+    var meter_row = HBoxContainer.new()
+    meter_row.add_theme_constant_override("h_separation", 10)
+    header_content.add_child(meter_row)
+    people_bar = _add_meter(meter_row, "НАРОД", Color("#75c5a7"))
+    army_bar = _add_meter(meter_row, "АРМИЯ", Color("#8eacd0"))
+    trezh_bar = _add_meter(meter_row, "ТРЕШ", Color("#dc806f"))
 
     var info_panel = PanelContainer.new()
     info_panel.anchor_left = 0.045
@@ -676,6 +691,36 @@ func _build_ui():
     actions_grid.add_theme_constant_override("v_separation", 5)
     action_panel.add_child(actions_grid)
     _refresh_ui()
+
+func _add_meter(parent: HBoxContainer, title_text: String, fill_color: Color) -> ProgressBar:
+    var column = VBoxContainer.new()
+    column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_theme_constant_override("separation", 1)
+    parent.add_child(column)
+
+    var title_label = Label.new()
+    title_label.text = title_text
+    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_label.add_theme_font_size_override("font_size", 10)
+    title_label.add_theme_color_override("font_color", Color("#dce5ed"))
+    column.add_child(title_label)
+
+    var bar = ProgressBar.new()
+    bar.min_value = 0.0
+    bar.max_value = 100.0
+    bar.show_percentage = false
+    bar.custom_minimum_size = Vector2(100, 10)
+    bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bar.add_theme_stylebox_override("background", _panel_style(Color("#26394a"), 1.0))
+    var fill_style = StyleBoxFlat.new()
+    fill_style.bg_color = fill_color
+    fill_style.corner_radius_top_left = 5
+    fill_style.corner_radius_top_right = 5
+    fill_style.corner_radius_bottom_left = 5
+    fill_style.corner_radius_bottom_right = 5
+    bar.add_theme_stylebox_override("fill", fill_style)
+    column.add_child(bar)
+    return bar
 
 func _show_asset_credits():
     var dialog = AcceptDialog.new()
@@ -879,10 +924,61 @@ func _load_saved_game():
 func _inventory_text() -> String:
     return "Инвентарь: веник x%d · папки x%d · бумажные шарики x%d · печати · банка рассола" % [broom_count, folders, paper_balls]
 
+func _objective_text() -> String:
+    if day == 1:
+        if not phone_checked:
+            return "ЦЕЛЬ: проверь телефон — там 100 пропущенных."
+        if papers < 3:
+            return "ЦЕЛЬ: собери 3 документа со стола."
+        if broom_count <= 0:
+            return "ЦЕЛЬ: найди первый веник. Совет Аркадия: уволь всех."
+        return "ЦЕЛЬ: кабинет почти готов. Проверь оставшиеся дела дня."
+    if day == 2:
+        return "ЦЕЛЬ: выполни любые 3 дела кризиса. Используй пресс-конференцию, кухню и задания фермеров."
+    if day == 3:
+        if lawyer_defeated:
+            return "ЦЕЛЬ: выбери финал дня — тревога или новый указ."
+        return "ЦЕЛЬ: останови Главного Юриста. Папки и мемы тоже считаются аргументами."
+    if day == 4:
+        return "ЦЕЛЬ: выполни 2 дела референдума. Костюм необязателен, но народ любит герб."
+    if day == 5:
+        return "ЦЕЛЬ: реши 2 вопроса с НЛО. Фикус — дипломатический объект."
+    if day == 6:
+        return "ЦЕЛЬ: выполни 3 дела и помири Клуб Веника с Клубом Чемоданчика."
+    if not gena_fight_started:
+        return "ЦЕЛЬ: встреть Гену. Веник может закончить спор без папочной дуэли."
+    return "ЦЕЛЬ: уклоняйся от папок, затем отвечай или договорись с Геной."
+
+func _can_use_action(action_id: String) -> bool:
+    match action_id:
+        "phone":
+            return not phone_checked
+        "papers":
+            return papers < 3
+        "fire":
+            return broom_count <= 0
+        "give_broom":
+            return broom_count > 0
+        "target_game":
+            return paper_balls > 0
+        "folder":
+            return folders > 0
+        "costume_tax":
+            return caps > 0
+        "gena_folder":
+            return gena_dodges > 0
+    return true
+
 func _refresh_ui():
     if not is_instance_valid(stats_label):
         return
-    stats_label.text = "ТРЕШ: %d  •  НАРОД: %d  •  АРМИЯ: %d  •  КРЫШЕЧКИ: %d  •  ПРЯНИКИ: %d" % [trezh, people, army, caps, gingerbread]
+    stats_label.text = "ДЕНЬ %d/7  •  КРЫШЕЧКИ: %d  •  ПРЯНИКИ: %d" % [day, caps, gingerbread]
+    if is_instance_valid(people_bar):
+        people_bar.value = clampi(people, 0, 100)
+    if is_instance_valid(army_bar):
+        army_bar.value = clampi(army, 0, 100)
+    if is_instance_valid(trezh_bar):
+        trezh_bar.value = clampi(trezh, 0, 100)
     var progress_text = ""
     if day == 1:
         progress_text = "Документы: %d/3 · Телефон: %s · Веник: %d" % [papers, ("проверен" if phone_checked else "звонит"), broom_count]
@@ -898,7 +994,7 @@ func _refresh_ui():
         progress_text = "Дела двух фан-клубов: %d/3" % day6_progress
     else:
         progress_text = "Гена: %d папок долга осталось · Уклонения: %d" % [boss_hp, gena_dodges]
-    story_label.text = "%s\n%s\n%s\n%s" % [DAY_TITLES[day], progress_text, _inventory_text(), message]
+    story_label.text = "%s\n%s\n%s\n%s\n%s" % [DAY_TITLES[day], _objective_text(), progress_text, _inventory_text(), message]
 
     for child in actions_grid.get_children():
         actions_grid.remove_child(child)
@@ -962,6 +1058,7 @@ func _refresh_ui():
 
 func _add_action_button(label_text: String, action_id: String, color: Color):
     var button = _new_button(label_text, color)
+    button.disabled = not _can_use_action(action_id)
     button.pressed.connect(_on_action.bind(action_id))
     actions_grid.add_child(button)
 
