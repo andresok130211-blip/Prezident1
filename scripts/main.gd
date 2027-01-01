@@ -1,0 +1,499 @@
+extends Node3D
+
+const DAY_TITLES = [
+    "",
+    "ДЕНЬ 1 — А КАК Я СЮДА ПОПАЛ?",
+    "ДЕНЬ 2 — ТРЕШОВЫЙ КРИЗИС",
+    "ДЕНЬ 3 — ВСЁ ИЛИ НИЧЕГО"
+]
+
+var rng = RandomNumberGenerator.new()
+var day = 1
+var started = false
+var game_over = false
+var papers = 0
+var phone_checked = false
+var edicts = 0
+var day2_progress = 0
+var boss_hp = 3
+var trezh = 0
+var people = 55
+var army = 50
+var caps = 12
+var gingerbread = 8
+var message = "Нажми «Начать» и постарайся не уронить страну."
+var conference_good = 0
+
+var room
+var event_props
+var game_ui
+var intro_panel
+var stats_label
+var story_label
+var actions_grid
+
+func _ready():
+    rng.randomize()
+    _build_world()
+    _build_ui()
+
+func _build_world():
+    var env_node = WorldEnvironment.new()
+    var env = Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color("#1e2e42")
+    env.ambient_light_source = 1
+    env.ambient_light_color = Color("#bdc9dc")
+    env.ambient_light_energy = 0.8
+    env_node.environment = env
+    add_child(env_node)
+
+    var sun = DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+    sun.light_energy = 1.15
+    sun.shadow_enabled = false
+    add_child(sun)
+
+    var camera = Camera3D.new()
+    camera.position = Vector3(0.0, 3.25, 8.8)
+    camera.fov = 54.0
+    camera.current = true
+    add_child(camera)
+    camera.look_at(Vector3(0.0, 1.55, -0.35), Vector3.UP)
+
+    room = Node3D.new()
+    room.name = "ProceduralOffice"
+    add_child(room)
+    event_props = Node3D.new()
+    event_props.name = "EventProps"
+    room.add_child(event_props)
+
+    _make_box(room, "Floor", Vector3(0, -0.2, 0), Vector3(10, 0.35, 9), Color("#6d7077"))
+    _make_box(room, "BackWallLeft", Vector3(-3.65, 2.35, -4.25), Vector3(2.7, 5.0, 0.22), Color("#29435a"))
+    _make_box(room, "BackWallRight", Vector3(3.65, 2.35, -4.25), Vector3(2.7, 5.0, 0.22), Color("#29435a"))
+    _make_box(room, "LeftWall", Vector3(-5.0, 2.2, 0), Vector3(0.22, 4.8, 8.5), Color("#344b60"))
+    _make_box(room, "RightWall", Vector3(5.0, 2.2, 0), Vector3(0.22, 4.8, 8.5), Color("#344b60"))
+    _make_box(room, "WindowGlass", Vector3(0, 2.55, -4.28), Vector3(4.45, 2.75, 0.07), Color("#6bacc9"))
+    _make_box(room, "WindowTop", Vector3(0, 4.0, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
+    _make_box(room, "WindowBottom", Vector3(0, 1.12, -4.18), Vector3(4.65, 0.14, 0.22), Color("#d1d5dd"))
+    _make_box(room, "WindowMiddle", Vector3(0, 2.55, -4.12), Vector3(0.12, 2.85, 0.22), Color("#d1d5dd"))
+    _make_city_view()
+
+    _make_box(room, "PresidentDeskTop", Vector3(0, 1.05, 0.4), Vector3(3.9, 0.2, 1.35), Color("#70482f"))
+    for x in [-1.65, 1.65]:
+        for z in [-0.08, 0.88]:
+            _make_box(room, "DeskLeg", Vector3(x, 0.48, z), Vector3(0.16, 1.0, 0.16), Color("#4b3327"))
+    _make_box(room, "DeskFront", Vector3(0, 0.73, 1.03), Vector3(3.85, 0.58, 0.12), Color("#805538"))
+    _make_box(room, "MonitorBody", Vector3(0.15, 1.58, -0.12), Vector3(1.05, 0.68, 0.12), Color("#242c37"))
+    _make_box(room, "MonitorScreen", Vector3(0.15, 1.59, -0.045), Vector3(0.91, 0.51, 0.025), Color("#6ad5bc"))
+    _make_box(room, "MonitorStand", Vector3(0.15, 1.2, -0.1), Vector3(0.15, 0.18, 0.12), Color("#454e59"))
+    _make_box(room, "PaperStack", Vector3(-1.05, 1.18, 0.1), Vector3(0.75, 0.055, 0.55), Color("#f2e9d5"))
+    _make_box(room, "FolderRed", Vector3(1.15, 1.18, 0.28), Vector3(0.72, 0.07, 0.52), Color("#cf5650"))
+    _make_box(room, "DeskPhone", Vector3(-1.55, 1.22, -0.15), Vector3(0.42, 0.13, 0.3), Color("#282f38"))
+    _make_box(room, "PhoneScreen", Vector3(-1.55, 1.3, -0.12), Vector3(0.25, 0.025, 0.12), Color("#8ce8ce"))
+
+    _make_box(room, "Cabinet", Vector3(-4.15, 1.1, -1.25), Vector3(1.05, 2.2, 0.75), Color("#79523c"))
+    for y in [0.55, 1.05, 1.55]:
+        _make_box(room, "CabinetShelf", Vector3(-4.15, y, -0.83), Vector3(0.96, 0.06, 0.08), Color("#c19a69"))
+    _make_box(room, "FlagPole", Vector3(4.12, 1.55, -2.8), Vector3(0.07, 3.1, 0.07), Color("#c4c7cc"))
+    _make_box(room, "Flag", Vector3(3.78, 2.52, -2.8), Vector3(0.72, 0.48, 0.06), Color("#e3b14a"))
+    _make_box(room, "FlagStripe", Vector3(3.78, 2.52, -2.75), Vector3(0.72, 0.12, 0.025), Color("#4b9a77"))
+
+    _make_cylinder(room, "PlantPot", Vector3(-4.1, 0.35, 2.65), 0.37, 0.45, Color("#b46a43"), 10)
+    _make_sphere(room, "PlantLeavesA", Vector3(-4.1, 1.0, 2.65), 0.48, Color("#4b9b69"))
+    _make_sphere(room, "PlantLeavesB", Vector3(-3.8, 1.05, 2.7), 0.32, Color("#65b879"))
+    _make_sphere(room, "PlantLeavesC", Vector3(-4.35, 1.18, 2.7), 0.3, Color("#378c5c"))
+
+    _make_character(room, Vector3(-2.55, 0.0, -0.85), Color("#4e7895"), Color("#d5ad87"), false)
+    _make_character(room, Vector3(2.7, 0.0, -1.05), Color("#7a6e9c"), Color("#d6ad8e"), false)
+
+func _make_city_view():
+    var colors = [Color("#d69b63"), Color("#89a4ad"), Color("#c9b67c"), Color("#7e9b83")]
+    for i in range(7):
+        var x = -5.4 + float(i) * 1.8
+        var h = 1.4 + float((i * 7) % 4) * 0.42
+        _make_box(room, "CityBlock" + str(i), Vector3(x, 0.45 + h * 0.5, -5.1), Vector3(1.2, h, 0.28), colors[i % colors.size()])
+        for j in range(2):
+            _make_box(room, "Window" + str(i) + "_" + str(j), Vector3(x - 0.28 + float(j) * 0.55, 0.6 + h * 0.5, -4.91), Vector3(0.18, 0.22, 0.035), Color("#f5d88b"))
+    _make_box(room, "Street", Vector3(0, 0.05, -5.35), Vector3(12.5, 0.1, 0.45), Color("#525b63"))
+
+func _make_material(color: Color):
+    var mat = StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.93
+    return mat
+
+func _make_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color: Color):
+    var item = MeshInstance3D.new()
+    item.name = node_name
+    var mesh = BoxMesh.new()
+    mesh.size = size
+    item.mesh = mesh
+    item.material_override = _make_material(color)
+    item.position = pos
+    parent.add_child(item)
+    return item
+
+func _make_sphere(parent: Node3D, node_name: String, pos: Vector3, radius: float, color: Color):
+    var item = MeshInstance3D.new()
+    item.name = node_name
+    var mesh = SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh.radial_segments = 10
+    mesh.rings = 6
+    item.mesh = mesh
+    item.material_override = _make_material(color)
+    item.position = pos
+    parent.add_child(item)
+    return item
+
+func _make_cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, height: float, color: Color, segments: int = 10):
+    var item = MeshInstance3D.new()
+    item.name = node_name
+    var mesh = CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius * 0.9
+    mesh.height = height
+    mesh.radial_segments = segments
+    item.mesh = mesh
+    item.material_override = _make_material(color)
+    item.position = pos
+    parent.add_child(item)
+    return item
+
+func _make_character(parent: Node3D, pos: Vector3, coat: Color, skin: Color, with_hat: bool):
+    var person = Node3D.new()
+    person.position = pos
+    parent.add_child(person)
+    var body = MeshInstance3D.new()
+    var capsule = CapsuleMesh.new()
+    capsule.radius = 0.34
+    capsule.height = 1.35
+    capsule.radial_segments = 8
+    body.mesh = capsule
+    body.material_override = _make_material(coat)
+    body.position = Vector3(0, 0.86, 0)
+    person.add_child(body)
+    _make_sphere(person, "Head", Vector3(0, 1.72, 0), 0.31, skin)
+    _make_box(person, "Hair", Vector3(0, 1.97, 0), Vector3(0.48, 0.14, 0.43), Color("#4a3b32"))
+    _make_box(person, "ArmLeft", Vector3(-0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
+    _make_box(person, "ArmRight", Vector3(0.43, 0.95, 0.02), Vector3(0.18, 0.72, 0.2), coat)
+    _make_box(person, "LegLeft", Vector3(-0.17, 0.22, 0.02), Vector3(0.18, 0.45, 0.22), Color("#343b4b"))
+    _make_box(person, "LegRight", Vector3(0.17, 0.22, 0.02), Vector3(0.18, 0.45, 0.22), Color("#343b4b"))
+    if with_hat:
+        _make_cylinder(person, "Hat", Vector3(0, 2.08, 0), 0.37, 0.18, Color("#c5a35a"))
+    return person
+
+func _build_ui():
+    var canvas = CanvasLayer.new()
+    add_child(canvas)
+    var root = Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    canvas.add_child(root)
+
+    intro_panel = PanelContainer.new()
+    intro_panel.anchor_left = 0.08
+    intro_panel.anchor_top = 0.18
+    intro_panel.anchor_right = 0.92
+    intro_panel.anchor_bottom = 0.78
+    intro_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.96))
+    root.add_child(intro_panel)
+    var intro = VBoxContainer.new()
+    intro.alignment = BoxContainer.ALIGNMENT_CENTER
+    intro.add_theme_constant_override("separation", 16)
+    intro_panel.add_child(intro)
+
+    var title = Label.new()
+    title.text = "ДИВАННЫЙ ПРЕЗИДЕНТ"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 34)
+    title.add_theme_color_override("font_color", Color("#ffd36e"))
+    intro.add_child(title)
+
+    var subtitle = Label.new()
+    subtitle.text = "72 ЧАСА ПЕРЕВОРОТА\nТри дня. Один кабинет. Ноль нормальных решений."
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 21)
+    subtitle.add_theme_color_override("font_color", Color("#f2f4f7"))
+    intro.add_child(subtitle)
+
+    var start_button = _new_button("НАЧАТЬ ЭТОТ ЦИРК", Color("#d49b42"))
+    start_button.custom_minimum_size = Vector2(0, 72)
+    start_button.pressed.connect(_start_game)
+    intro.add_child(start_button)
+
+    game_ui = Control.new()
+    game_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(game_ui)
+    game_ui.hide()
+
+    var header = PanelContainer.new()
+    header.anchor_left = 0.025
+    header.anchor_top = 0.02
+    header.anchor_right = 0.975
+    header.anchor_bottom = 0.15
+    header.add_theme_stylebox_override("panel", _panel_style(Color("#182d40"), 0.94))
+    game_ui.add_child(header)
+    stats_label = Label.new()
+    stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stats_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    stats_label.add_theme_font_size_override("font_size", 18)
+    stats_label.add_theme_color_override("font_color", Color("#f6f1df"))
+    header.add_child(stats_label)
+
+    var info_panel = PanelContainer.new()
+    info_panel.anchor_left = 0.07
+    info_panel.anchor_top = 0.18
+    info_panel.anchor_right = 0.93
+    info_panel.anchor_bottom = 0.52
+    info_panel.add_theme_stylebox_override("panel", _panel_style(Color("#122437"), 0.92))
+    game_ui.add_child(info_panel)
+    story_label = Label.new()
+    story_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    story_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    story_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story_label.add_theme_font_size_override("font_size", 21)
+    story_label.add_theme_color_override("font_color", Color("#ffffff"))
+    info_panel.add_child(story_label)
+
+    var action_panel = PanelContainer.new()
+    action_panel.anchor_left = 0.025
+    action_panel.anchor_top = 0.57
+    action_panel.anchor_right = 0.975
+    action_panel.anchor_bottom = 0.985
+    action_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.96))
+    game_ui.add_child(action_panel)
+    actions_grid = GridContainer.new()
+    actions_grid.columns = 2
+    actions_grid.add_theme_constant_override("h_separation", 10)
+    actions_grid.add_theme_constant_override("v_separation", 7)
+    action_panel.add_child(actions_grid)
+    _refresh_ui()
+
+func _panel_style(color: Color, alpha: float) -> StyleBoxFlat:
+    var style = StyleBoxFlat.new()
+    style.bg_color = Color(color.r, color.g, color.b, alpha)
+    style.corner_radius_top_left = 16
+    style.corner_radius_top_right = 16
+    style.corner_radius_bottom_left = 16
+    style.corner_radius_bottom_right = 16
+    style.content_margin_left = 14
+    style.content_margin_right = 14
+    style.content_margin_top = 10
+    style.content_margin_bottom = 10
+    return style
+
+func _new_button(label_text: String, color: Color) -> Button:
+    var button = Button.new()
+    button.text = label_text
+    button.custom_minimum_size = Vector2(0, 58)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 19)
+    button.add_theme_color_override("font_color", Color("#18202a"))
+    button.add_theme_color_override("font_hover_color", Color("#101820"))
+    button.add_theme_stylebox_override("normal", _panel_style(color, 1.0))
+    button.add_theme_stylebox_override("hover", _panel_style(color.lightened(0.12), 1.0))
+    button.add_theme_stylebox_override("pressed", _panel_style(color.darkened(0.16), 1.0))
+    return button
+
+func _start_game():
+    started = true
+    intro_panel.hide()
+    game_ui.show()
+    message = "Ты очнулся за президентским столом. На телефоне 100 пропущенных. Советник уже делает вид, что всё под контролем."
+    _refresh_ui()
+
+func _refresh_ui():
+    if not is_instance_valid(stats_label):
+        return
+    stats_label.text = "ТРЕШ: %d   •   НАРОД: %d   •   АРМИЯ: %d   •   КРЫШЕЧКИ: %d   •   ПРЯНИКИ: %d" % [trezh, people, army, caps, gingerbread]
+    if day == 1:
+        story_label.text = "%s\n\nДокументы: %d/3   Телефон: %s   Указы «Похуй»: %d/3\n%s" % [DAY_TITLES[day], papers, ("проверен" if phone_checked else "звонит"), edicts, message]
+    elif day == 2:
+        story_label.text = "%s\n\nУспешных дел: %d/3\n%s" % [DAY_TITLES[day], day2_progress, message]
+    else:
+        story_label.text = "%s\n\nГлавный Юрист: %d/3 папок до капитуляции\n%s" % [DAY_TITLES[day], boss_hp, message]
+    for child in actions_grid.get_children():
+        actions_grid.remove_child(child)
+        child.queue_free()
+    if game_over:
+        _add_action_button("В МЕНЮ", "menu", Color("#d49b42"))
+        return
+    if day == 1:
+        _add_action_button("ПРОВЕРИТЬ ТЕЛЕФОН", "phone", Color("#74c4b0"))
+        _add_action_button("СОБРАТЬ БУМАГИ", "papers", Color("#e6d29a"))
+        _add_action_button("УВОЛИТЬ ВСЕХ", "fire", Color("#e58b72"))
+        _add_action_button("УКАЗ «ПОХУЙ»", "edict", Color("#d49b42"))
+        _add_action_button("КНОПКА «ТРЕВОГА»", "alarm", Color("#dc6666"))
+    elif day == 2:
+        _add_action_button("БУМАЖНЫЙ САМОЛЁТИК", "plane", Color("#e6d29a"))
+        _add_action_button("СТЕЛС ЗА КОФЕ", "coffee", Color("#b7a0d6"))
+        _add_action_button("ОТВЕТ: «АГА»", "answer_0", Color("#74c4b0"))
+        _add_action_button("ОТВЕТ: «САМИ ВЫ ДУРАКИ»", "answer_1", Color("#e58b72"))
+        _add_action_button("ОТВЕТ: «ДАЙТЕ ПОЖРАТЬ»", "answer_2", Color("#d49b42"))
+        _add_action_button("ШАХМАТЫ С КУРИЦАМИ", "chess", Color("#a9c3d7"))
+        _add_action_button("ТРЕВОГА", "alarm", Color("#dc6666"))
+    else:
+        _add_action_button("КИНУТЬ ПАПКУ НА СТОЛ", "folder", Color("#e6d29a"))
+        _add_action_button("«ВЫ УВОЛЕНЫ!»", "fire_lawyer", Color("#e58b72"))
+        _add_action_button("МЕДЛЕННО МАХАТЬ НА ПАРАДЕ", "parade", Color("#74c4b0"))
+        _add_action_button("ТРЕВОГА", "alarm", Color("#dc6666"))
+
+func _add_action_button(label_text: String, action_id: String, color: Color):
+    var button = _new_button(label_text, color)
+    button.pressed.connect(_on_action.bind(action_id))
+    actions_grid.add_child(button)
+
+func _on_action(action_id: String):
+    if action_id == "menu":
+        get_tree().reload_current_scene()
+        return
+    if not started or game_over:
+        return
+
+    match action_id:
+        "phone":
+            phone_checked = true
+            trezh += 3
+            message = "На телефоне 100 пропущенных от министров. Последнее сообщение: «Мы уже всё решили, только скажите что-нибудь уверенное»."
+            _random_event()
+        "papers":
+            if rng.randf() < 0.78:
+                papers = mini(papers + 1, 3)
+                caps += 1
+                message = "Нашёл нужную бумагу. На ней написано: «Не трогать. Особенно президенту»."
+            else:
+                message = "Это оказался список покупок. Чемоданчик с печатью забрали, вместо него выдали веник. Бюрократия победила."
+                trezh += 4
+            _check_day_one()
+        "fire":
+            people = maxi(0, people - 13)
+            trezh += 16
+            message = "Ты уволил всех. Страна на паузе, зато ачивка «Эффективный менеджер» твоя."
+            _random_event()
+        "edict":
+            edicts += 1
+            trezh += 7
+            message = "Указ «Похуй» подписан. Где-то в министерстве тихо заплакал принтер."
+            if edicts >= 3:
+                message = "Дверь распахнулась. Главный Юрист: «Вы уже третий раз это подписываете. Давайте поговорим»."
+                trezh += 10
+            _check_day_one()
+        "plane":
+            var hit = rng.randf() < 0.62
+            if hit:
+                trezh += 10
+                army += 5
+                message = "Бумажный самолётик попал в наклейку на игрушечном танке. Командир игрушек объявил технический перерыв."
+            else:
+                people = maxi(0, people - 3)
+                message = "Самолётик улетел в вазу. Фермеры требуют вернуть вазу и здравый смысл."
+            if hit:
+                day2_progress += 1
+        "coffee":
+            if rng.randf() < 0.66:
+                gingerbread += 2
+                army += 3
+                day2_progress += 1
+                message = "Ты проскользнул на кухню и вернулся с кофе. Охрана видела всё, но решила не портить утро."
+            else:
+                message = "Повар заметил тебя и выдал веник. Кофе остался на кухне, зато пол теперь блестит."
+                trezh += 5
+        "answer_0":
+            _conference_answer(0)
+        "answer_1":
+            _conference_answer(1)
+        "answer_2":
+            _conference_answer(2)
+        "chess":
+            if rng.randf() < 0.55:
+                day2_progress += 1
+                army += 4
+                message = "Ты выиграл у министра обороны в шахматы с курицами и яйцами. Курица объявила себя гроссмейстером."
+            else:
+                people = maxi(0, people - 4)
+                message = "Ты сделал ход яйцом. Министр обороны просит больше не трогать его фигуры."
+        "folder":
+            boss_hp = maxi(0, boss_hp - 1)
+            trezh += 5
+            message = "Папка скользнула по столу и остановилась ровно перед Юристом. Он впервые потерял нить разговора."
+            _check_final()
+        "fire_lawyer":
+            boss_hp = maxi(0, boss_hp - 2)
+            message = "«Вы уволены!» — сказал ты. Юрист проверил бумагу, пожал плечами и ушёл искать отдел кадров."
+            _check_final()
+        "parade":
+            people = mini(100, people + 7)
+            gingerbread = maxi(0, gingerbread - 1)
+            message = "Ты махал медленно и уверенно. Народ решил, что это план, и даже немного поддержал."
+        "alarm":
+            trezh = mini(100, trezh + 100)
+            message = "ТРЕВОГА! В коридоре звенит чайник, советник кричит «ПИЗДЕЦ!», а министр финансов опять в шкафу."
+            _random_event()
+
+    _check_failure()
+    _refresh_ui()
+
+func _conference_answer(answer_id: int):
+    if answer_id == conference_good:
+        people = mini(100, people + 8)
+        day2_progress += 1
+        message = "Неожиданно это был правильный ответ. Журналисты записали его как «государственную мудрость»."
+    else:
+        people = maxi(0, people - 8)
+        trezh += 7
+        message = "Ответ не зашёл. Журналист переспросил, советник уронил бутерброд."
+
+func _check_day_one():
+    if papers >= 3 and phone_checked:
+        _advance_day(2)
+
+func _advance_day(next_day: int):
+    day = next_day
+    message = "Ночь прошла. Ты всё ещё президент. Это уже подозрительно."
+    if day == 2:
+        conference_good = rng.randi_range(0, 2)
+        _make_crisis_props()
+    elif day == 3:
+        _make_lawyer_props()
+    _refresh_ui()
+
+func _make_crisis_props():
+    _make_box(event_props, "ToyTankBody", Vector3(0.1, 0.6, -5.95), Vector3(1.45, 0.58, 0.85), Color("#7f9c56"))
+    _make_box(event_props, "ToyTankTop", Vector3(0.05, 1.03, -5.95), Vector3(0.78, 0.28, 0.55), Color("#9ebc68"))
+    _make_cylinder(event_props, "ToyTankFlag", Vector3(0.1, 1.55, -5.95), 0.035, 0.8, Color("#e7b44b"), 6)
+    _make_box(event_props, "ToyTankBanner", Vector3(0.3, 1.75, -5.95), Vector3(0.45, 0.22, 0.04), Color("#e36d64"))
+    _make_character(event_props, Vector3(-1.5, 0.0, -2.6), Color("#b17b4c"), Color("#d5ac88"), true)
+    _make_character(event_props, Vector3(1.7, 0.0, -2.5), Color("#78a27e"), Color("#d5ac88"), false)
+
+func _make_lawyer_props():
+    _make_character(event_props, Vector3(0.0, 0.0, -1.95), Color("#2b3443"), Color("#d9b391"), true)
+    _make_box(event_props, "LawyerFolder", Vector3(0.0, 1.2, -1.42), Vector3(0.55, 0.07, 0.42), Color("#bd4b43"))
+
+func _random_event():
+    if rng.randf() > 0.27:
+        return
+    var events = [
+        "Советник: «А шо, так можно было?» — и сам себе выписал премию.",
+        "В шкафу найден министр финансов. Он утверждает, что это переговорная.",
+        "Курьер принёс чемоданчик с печатью. Внутри — ещё одна печать и записка «не терять».",
+        "Фермеры требуют поставить памятник огромной картошке.",
+        "Инопланетяне прислали открытку: «У вас тут всегда так?»",
+        "Министр обороны проиграл курице в шахматы и просит реванш."
+    ]
+    message += "\n\nСЛУЧАЙНОЕ СОБЫТИЕ: " + events[rng.randi_range(0, events.size() - 1)]
+
+func _check_final():
+    if boss_hp <= 0:
+        game_over = true
+        message = "Юрист капитулировал перед папками и кадровой путаницей. Ты удержался у власти. ПОЖИЗНЕННЫЙ ПРЕЗИДЕНТ!"
+
+func _check_failure():
+    if people <= 0 and not game_over:
+        game_over = true
+        message = "Народ выключил телевизор и разошёлся по домам. Вы стали пенсионером. Поздравляем, вы выжили!"
+    if game_over:
+        return
+    if day == 2 and day2_progress >= 3:
+        _advance_day(3)
