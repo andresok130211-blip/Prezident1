@@ -4,25 +4,43 @@ const DAY_TITLES = [
     "",
     "ДЕНЬ 1 — А КАК Я СЮДА ПОПАЛ?",
     "ДЕНЬ 2 — ТРЕШОВЫЙ КРИЗИС",
-    "ДЕНЬ 3 — ВСЁ ИЛИ НИЧЕГО"
+    "ДЕНЬ 3 — ВСЁ ИЛИ НИЧЕГО",
+    "ДЕНЬ 4 — НАРОДНЫЙ ЗАПРОС",
+    "ДЕНЬ 5 — ИНОПЛАНЕТЯНЕ И ПРОЧЕЕ",
+    "ДЕНЬ 6 — ВЕЛИКИЙ ВЕНИК",
+    "ДЕНЬ 7 — ФИНАЛ И ГЕНА"
 ]
 
 var rng = RandomNumberGenerator.new()
 var day = 1
 var started = false
 var game_over = false
+var won = false
+
 var papers = 0
 var phone_checked = false
+var broom_count = 0
 var edicts = 0
 var day2_progress = 0
+var day4_progress = 0
+var day5_progress = 0
+var day6_progress = 0
 var boss_hp = 3
+var gena_dodges = 0
+var lawyer_defeated = false
+var final_choice_pending = false
+var gena_fight_started = false
+var conference_good = 0
 var trezh = 0
 var people = 55
 var army = 50
 var caps = 12
 var gingerbread = 8
+var folders = 3
+var paper_balls = 3
+var alien_is_minister = false
+var clubs_united = false
 var message = "Нажми «Начать» и постарайся не уронить страну."
-var conference_good = 0
 
 var room
 var event_props
@@ -116,13 +134,13 @@ func _make_city_view():
             _make_box(room, "Window" + str(i) + "_" + str(j), Vector3(x - 0.28 + float(j) * 0.55, 0.6 + h * 0.5, -4.91), Vector3(0.18, 0.22, 0.035), Color("#f5d88b"))
     _make_box(room, "Street", Vector3(0, 0.05, -5.35), Vector3(12.5, 0.1, 0.45), Color("#525b63"))
 
-func _make_material(color: Color):
+func _make_material(color: Color) -> StandardMaterial3D:
     var mat = StandardMaterial3D.new()
     mat.albedo_color = color
     mat.roughness = 0.93
     return mat
 
-func _make_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color: Color):
+func _make_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var item = MeshInstance3D.new()
     item.name = node_name
     var mesh = BoxMesh.new()
@@ -133,7 +151,7 @@ func _make_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, c
     parent.add_child(item)
     return item
 
-func _make_sphere(parent: Node3D, node_name: String, pos: Vector3, radius: float, color: Color):
+func _make_sphere(parent: Node3D, node_name: String, pos: Vector3, radius: float, color: Color) -> MeshInstance3D:
     var item = MeshInstance3D.new()
     item.name = node_name
     var mesh = SphereMesh.new()
@@ -147,7 +165,7 @@ func _make_sphere(parent: Node3D, node_name: String, pos: Vector3, radius: float
     parent.add_child(item)
     return item
 
-func _make_cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, height: float, color: Color, segments: int = 10):
+func _make_cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, height: float, color: Color, segments: int = 10) -> MeshInstance3D:
     var item = MeshInstance3D.new()
     item.name = node_name
     var mesh = CylinderMesh.new()
@@ -161,7 +179,7 @@ func _make_cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: flo
     parent.add_child(item)
     return item
 
-func _make_character(parent: Node3D, pos: Vector3, coat: Color, skin: Color, with_hat: bool):
+func _make_character(parent: Node3D, pos: Vector3, coat: Color, skin: Color, with_hat: bool) -> Node3D:
     var person = Node3D.new()
     person.position = pos
     parent.add_child(person)
@@ -192,15 +210,15 @@ func _build_ui():
     canvas.add_child(root)
 
     intro_panel = PanelContainer.new()
-    intro_panel.anchor_left = 0.08
-    intro_panel.anchor_top = 0.18
-    intro_panel.anchor_right = 0.92
-    intro_panel.anchor_bottom = 0.78
-    intro_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.96))
+    intro_panel.anchor_left = 0.06
+    intro_panel.anchor_top = 0.12
+    intro_panel.anchor_right = 0.94
+    intro_panel.anchor_bottom = 0.88
+    intro_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.97))
     root.add_child(intro_panel)
     var intro = VBoxContainer.new()
     intro.alignment = BoxContainer.ALIGNMENT_CENTER
-    intro.add_theme_constant_override("separation", 16)
+    intro.add_theme_constant_override("separation", 13)
     intro_panel.add_child(intro)
 
     var title = Label.new()
@@ -211,14 +229,15 @@ func _build_ui():
     intro.add_child(title)
 
     var subtitle = Label.new()
-    subtitle.text = "72 ЧАСА ПЕРЕВОРОТА\nТри дня. Один кабинет. Ноль нормальных решений."
+    subtitle.text = "7 ДНЕЙ ПИЗДЕЦА\nВалера, 42 года, из Тюмени. Вчера проиграл соседу Гене в карты.\nТеперь у Валеры неделя на посту президента Задрищенской Народной Республики.\n\n100 пропущенных от министров. Записка от Гены. На столе — банка рассола."
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 21)
+    subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    subtitle.add_theme_font_size_override("font_size", 19)
     subtitle.add_theme_color_override("font_color", Color("#f2f4f7"))
     intro.add_child(subtitle)
 
     var start_button = _new_button("НАЧАТЬ ЭТОТ ЦИРК", Color("#d49b42"))
-    start_button.custom_minimum_size = Vector2(0, 72)
+    start_button.custom_minimum_size = Vector2(0, 68)
     start_button.pressed.connect(_start_game)
     intro.add_child(start_button)
 
@@ -231,42 +250,42 @@ func _build_ui():
     header.anchor_left = 0.025
     header.anchor_top = 0.02
     header.anchor_right = 0.975
-    header.anchor_bottom = 0.15
+    header.anchor_bottom = 0.145
     header.add_theme_stylebox_override("panel", _panel_style(Color("#182d40"), 0.94))
     game_ui.add_child(header)
     stats_label = Label.new()
     stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stats_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    stats_label.add_theme_font_size_override("font_size", 18)
+    stats_label.add_theme_font_size_override("font_size", 16)
     stats_label.add_theme_color_override("font_color", Color("#f6f1df"))
     header.add_child(stats_label)
 
     var info_panel = PanelContainer.new()
-    info_panel.anchor_left = 0.07
-    info_panel.anchor_top = 0.18
-    info_panel.anchor_right = 0.93
-    info_panel.anchor_bottom = 0.46
-    info_panel.add_theme_stylebox_override("panel", _panel_style(Color("#122437"), 0.92))
+    info_panel.anchor_left = 0.045
+    info_panel.anchor_top = 0.17
+    info_panel.anchor_right = 0.955
+    info_panel.anchor_bottom = 0.47
+    info_panel.add_theme_stylebox_override("panel", _panel_style(Color("#122437"), 0.94))
     game_ui.add_child(info_panel)
     story_label = Label.new()
     story_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     story_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     story_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    story_label.add_theme_font_size_override("font_size", 21)
+    story_label.add_theme_font_size_override("font_size", 18)
     story_label.add_theme_color_override("font_color", Color("#ffffff"))
     info_panel.add_child(story_label)
 
     var action_panel = PanelContainer.new()
     action_panel.anchor_left = 0.025
-    action_panel.anchor_top = 0.48
+    action_panel.anchor_top = 0.50
     action_panel.anchor_right = 0.975
     action_panel.anchor_bottom = 0.985
-    action_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.96))
+    action_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17293a"), 0.97))
     game_ui.add_child(action_panel)
     actions_grid = GridContainer.new()
     actions_grid.columns = 2
-    actions_grid.add_theme_constant_override("h_separation", 10)
-    actions_grid.add_theme_constant_override("v_separation", 7)
+    actions_grid.add_theme_constant_override("h_separation", 8)
+    actions_grid.add_theme_constant_override("v_separation", 5)
     action_panel.add_child(actions_grid)
     _refresh_ui()
 
@@ -277,20 +296,19 @@ func _panel_style(color: Color, alpha: float) -> StyleBoxFlat:
     style.corner_radius_top_right = 16
     style.corner_radius_bottom_left = 16
     style.corner_radius_bottom_right = 16
-    style.content_margin_left = 14
-    style.content_margin_right = 14
-    style.content_margin_top = 10
-    style.content_margin_bottom = 10
+    style.content_margin_left = 12
+    style.content_margin_right = 12
+    style.content_margin_top = 8
+    style.content_margin_bottom = 8
     return style
 
 func _new_button(label_text: String, color: Color) -> Button:
     var button = Button.new()
     button.text = label_text
-    button.custom_minimum_size = Vector2(0, 54)
+    button.custom_minimum_size = Vector2(0, 52)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    button.add_theme_font_size_override("font_size", 19)
+    button.add_theme_font_size_override("font_size", 17)
     button.add_theme_color_override("font_color", Color("#18202a"))
-    button.add_theme_color_override("font_hover_color", Color("#101820"))
     button.add_theme_stylebox_override("normal", _panel_style(color, 1.0))
     button.add_theme_stylebox_override("hover", _panel_style(color.lightened(0.12), 1.0))
     button.add_theme_stylebox_override("pressed", _panel_style(color.darkened(0.16), 1.0))
@@ -300,44 +318,92 @@ func _start_game():
     started = true
     intro_panel.hide()
     game_ui.show()
-    message = "Ты очнулся за президентским столом. На телефоне 100 пропущенных. Советник уже делает вид, что всё под контролем."
+    message = "Записка от Гены: «Валера, я в отпуске. Не проеби страну. Гена».\nАркадий уже стоит у стола и ждёт указаний."
     _refresh_ui()
+
+func _inventory_text() -> String:
+    return "Инвентарь: веник x%d · папки x%d · бумажные шарики x%d · печати · банка рассола" % [broom_count, folders, paper_balls]
 
 func _refresh_ui():
     if not is_instance_valid(stats_label):
         return
-    stats_label.text = "ТРЕШ: %d   •   НАРОД: %d   •   АРМИЯ: %d   •   КРЫШЕЧКИ: %d   •   ПРЯНИКИ: %d" % [trezh, people, army, caps, gingerbread]
+    stats_label.text = "ТРЕШ: %d  •  НАРОД: %d  •  АРМИЯ: %d  •  КРЫШЕЧКИ: %d  •  ПРЯНИКИ: %d" % [trezh, people, army, caps, gingerbread]
+    var progress_text = ""
     if day == 1:
-        story_label.text = "%s\n\nДокументы: %d/3   Телефон: %s   Указы «Похуй»: %d/3\n%s" % [DAY_TITLES[day], papers, ("проверен" if phone_checked else "звонит"), edicts, message]
+        progress_text = "Документы: %d/3 · Телефон: %s · Веник: %d" % [papers, ("проверен" if phone_checked else "звонит"), broom_count]
     elif day == 2:
-        story_label.text = "%s\n\nУспешных дел: %d/3\n%s" % [DAY_TITLES[day], day2_progress, message]
+        progress_text = "Успешных дел: %d/3 · Бумажных шариков: %d" % [day2_progress, paper_balls]
+    elif day == 3:
+        progress_text = "Главный Юрист: %d папок до капитуляции" % boss_hp
+    elif day == 4:
+        progress_text = "Дела референдума: %d/2" % day4_progress
+    elif day == 5:
+        progress_text = "Дела с НЛО: %d/2" % day5_progress
+    elif day == 6:
+        progress_text = "Дела двух фан-клубов: %d/3" % day6_progress
     else:
-        story_label.text = "%s\n\nГлавный Юрист: %d/3 папок до капитуляции\n%s" % [DAY_TITLES[day], boss_hp, message]
+        progress_text = "Гена: %d папок долга осталось · Уклонения: %d" % [boss_hp, gena_dodges]
+    story_label.text = "%s\n%s\n%s\n%s" % [DAY_TITLES[day], progress_text, _inventory_text(), message]
+
     for child in actions_grid.get_children():
         actions_grid.remove_child(child)
         child.queue_free()
+
     if game_over:
-        _add_action_button("В МЕНЮ", "menu", Color("#d49b42"))
+        _add_action_button("СЫГРАТЬ ЕЩЁ РАЗ", "menu", Color("#d49b42"))
         return
-    if day == 1:
-        _add_action_button("ПРОВЕРИТЬ ТЕЛЕФОН", "phone", Color("#74c4b0"))
-        _add_action_button("СОБРАТЬ БУМАГИ", "papers", Color("#e6d29a"))
-        _add_action_button("УВОЛИТЬ ВСЕХ", "fire", Color("#e58b72"))
-        _add_action_button("УКАЗ «ПОХУЙ»", "edict", Color("#d49b42"))
-        _add_action_button("КНОПКА «ТРЕВОГА»", "alarm", Color("#dc6666"))
-    elif day == 2:
-        _add_action_button("БУМАЖНЫЙ САМОЛЁТИК", "plane", Color("#e6d29a"))
-        _add_action_button("СТЕЛС ЗА КОФЕ", "coffee", Color("#b7a0d6"))
-        _add_action_button("ОТВЕТ: «АГА»", "answer_0", Color("#74c4b0"))
-        _add_action_button("ОТВЕТ: «САМИ ВЫ ДУРАКИ»", "answer_1", Color("#e58b72"))
-        _add_action_button("ОТВЕТ: «ДАЙТЕ ПОЖРАТЬ»", "answer_2", Color("#d49b42"))
-        _add_action_button("ШАХМАТЫ С КУРИЦАМИ", "chess", Color("#a9c3d7"))
-        _add_action_button("ТРЕВОГА", "alarm", Color("#dc6666"))
-    else:
-        _add_action_button("КИНУТЬ ПАПКУ НА СТОЛ", "folder", Color("#e6d29a"))
-        _add_action_button("«ВЫ УВОЛЕНЫ!»", "fire_lawyer", Color("#e58b72"))
-        _add_action_button("МЕДЛЕННО МАХАТЬ НА ПАРАДЕ", "parade", Color("#74c4b0"))
-        _add_action_button("ТРЕВОГА", "alarm", Color("#dc6666"))
+
+    match day:
+        1:
+            _add_action_button("ПРОВЕРИТЬ ТЕЛЕФОН", "phone", Color("#74c4b0"))
+            _add_action_button("СОБРАТЬ БУМАГИ", "papers", Color("#e6d29a"))
+            _add_action_button("УВОЛИТЬ ВСЕХ", "fire", Color("#e58b72"))
+            _add_action_button("УКАЗ «ПОХУЙ»", "edict", Color("#d49b42"))
+            _add_action_button("КНОПКА «ТРЕВОГА»", "alarm", Color("#dc6666"))
+        2:
+            _add_action_button("ВЕНИК ФЕРМЕРАМ", "give_broom", Color("#74c4b0"))
+            _add_action_button("БУМАЖНЫЕ ШАРИКИ ПО МИШЕНИ", "target_game", Color("#e6d29a"))
+            _add_action_button("СТЕЛС ЗА КОФЕ", "coffee", Color("#b7a0d6"))
+            _add_action_button("ОТВЕТ: «АГА»", "answer_0", Color("#74c4b0"))
+            _add_action_button("ОТВЕТ: «САМИ ВЫ ДУРАКИ»", "answer_1", Color("#e58b72"))
+            _add_action_button("ОТВЕТ: «ИДИТЕ В БАНЮ»", "answer_2", Color("#d49b42"))
+            _add_action_button("ШАХМАТЫ С КУРИЦАМИ", "chess", Color("#a9c3d7"))
+        3:
+            if not lawyer_defeated:
+                _add_action_button("КИНУТЬ ПАПКУ НА СТОЛ", "folder", Color("#e6d29a"))
+                _add_action_button("«ВЫ УВОЛЕНЫ!»", "fire_lawyer", Color("#e58b72"))
+                _add_action_button("ЕЩЁ ОДНА ПАПКА", "folder", Color("#d49b42"))
+            else:
+                _add_action_button("ТРЕВОГА: +100 ТРЕШ-РЕЙТИНГА", "alarm_final", Color("#dc6666"))
+                _add_action_button("УКАЗ «ПОХУЙ — ГОСУДАРСТВЕННАЯ ПОЛИТИКА»", "edict_final", Color("#d49b42"))
+        4:
+            _add_action_button("НАДЕТЬ КОСТЮМ С ГЕРБОМ", "costume", Color("#74c4b0"))
+            _add_action_button("ЗАНАВЕСКА-КОРОНА", "curtain", Color("#b7a0d6"))
+            _add_action_button("ЧЕМОДАНЧИК-ШЛЯПА", "briefcase_hat", Color("#e6d29a"))
+            _add_action_button("ОТВЕТИТЬ ГЕНЕ", "call_gena", Color("#d49b42"))
+            _add_action_button("ЗАПЛАТИТЬ НАЛОГ НА КОСТЮМ", "costume_tax", Color("#e58b72"))
+        5:
+            _add_action_button("СПРЯТАТЬСЯ ЗА ФИКУСОМ", "hide_plant", Color("#74c4b0"))
+            _add_action_button("ДАТЬ ИНОПЛАНЕТЯНИНУ УБЕЖИЩЕ", "alien_asylum", Color("#b7a0d6"))
+            _add_action_button("СДЕЛАТЬ ЕГО ГРАЖДАНИНОМ", "alien_citizen", Color("#e6d29a"))
+            _add_action_button("ПОКАЗАТЬ СЧЁТ МИНИСТРА", "show_bill", Color("#d49b42"))
+            _add_action_button("ТРЕВОГА", "alarm", Color("#dc6666"))
+        6:
+            _add_action_button("БЛАГОСЛОВИТЬ НАЛОГ НА ВОЗДУХ", "bless_tax", Color("#d49b42"))
+            _add_action_button("ОБЪЯВИТЬ ПЕРЕМИРИЕ КЛУБОВ", "club_truce", Color("#74c4b0"))
+            _add_action_button("ОБЪЕДИНИТЬ СИМВОЛЫ", "unite_clubs", Color("#b7a0d6"))
+            _add_action_button("КРЕСТНЫЙ ХОД С ВЕНИКОМ", "broom_march", Color("#e6d29a"))
+        7:
+            if not gena_fight_started:
+                _add_action_button("ВСТРЕТИТЬ ГЕНУ С ВЕНИКОМ", "gena_broom", Color("#74c4b0"))
+                _add_action_button("СПРЯТАТЬСЯ В ШКАФУ", "hide_closet", Color("#b7a0d6"))
+                _add_action_button("СКАЗАТЬ: «Я ПЕРЕИЗОБРЁЛ СТРАНУ»", "reinvent", Color("#d49b42"))
+                _add_action_button("УВОЛИТЬ ВСЕХ ЕЩЁ РАЗ", "fire_again", Color("#e58b72"))
+            else:
+                _add_action_button("УКЛОНИТЬСЯ ВЛЕВО", "dodge", Color("#74c4b0"))
+                _add_action_button("УКЛОНИТЬСЯ ВПРАВО", "dodge", Color("#74c4b0"))
+                _add_action_button("ОТВЕТИТЬ ПАПКОЙ", "gena_folder", Color("#e6d29a"))
+                _add_action_button("СКАЗАТЬ: «БЫЛО ВЕСЕЛО»", "honest", Color("#d49b42"))
 
 func _add_action_button(label_text: String, action_id: String, color: Color):
     var button = _new_button(label_text, color)
@@ -354,52 +420,61 @@ func _on_action(action_id: String):
     match action_id:
         "phone":
             phone_checked = true
-            _check_day_one()
             trezh += 3
-            message = "На телефоне 100 пропущенных от министров. Последнее сообщение: «Мы уже всё решили, только скажите что-нибудь уверенное»."
+            message = "На телефоне 100 пропущенных от министров. Аркадий: «А шо, так можно было?». Последний звонок — от министра финансов."
+            _check_day_one()
             _random_event()
         "papers":
-            if rng.randf() < 0.78:
-                papers = mini(papers + 1, 3)
-                caps += 1
-                message = "Нашёл нужную бумагу. На ней написано: «Не трогать. Особенно президенту»."
-            else:
-                message = "Это оказался список покупок. Чемоданчик с печатью забрали, вместо него выдали веник. Бюрократия победила."
-                trezh += 4
+            papers = mini(papers + 1, 3)
+            folders = mini(folders + 1, 6)
+            message = "Ты собрал листы. Один из них — меню столовой, но на обороте обнаружился настоящий указ."
             _check_day_one()
         "fire":
             people = maxi(0, people - 13)
             trezh += 16
-            message = "Ты уволил всех. Страна на паузе, зато ачивка «Эффективный менеджер» твоя."
-            _random_event()
+            broom_count = maxi(broom_count, 1)
+            message = "Ты уволил всех. Страна встала, зато ачивка «Эффективный менеджер» твоя. Тебе выдали первый веник."
+            _check_day_one()
         "edict":
             edicts += 1
             trezh += 7
-            message = "Указ «Похуй» подписан. Где-то в министерстве тихо заплакал принтер."
+            message = "Указ «Похуй» подписан. В министерстве тихо заплакал принтер."
             if edicts >= 3:
-                message = "Дверь распахнулась. Главный Юрист: «Вы уже третий раз это подписываете. Давайте поговорим»."
-                trezh += 10
-            _check_day_one()
-        "plane":
-            var hit = rng.randf() < 0.62
-            if hit:
-                trezh += 10
-                army += 5
-                message = "Бумажный самолётик попал в наклейку на игрушечном танке. Командир игрушек объявил технический перерыв."
-            else:
-                people = maxi(0, people - 3)
-                message = "Самолётик улетел в вазу. Фермеры требуют вернуть вазу и здравый смысл."
-            if hit:
+                message += "\nГлавный Юрист уже записался к тебе на приём."
+            _random_event()
+        "alarm":
+            trezh = mini(100, trezh + 100)
+            message = "ТРЕВОГА! Страна паникует, чайник звенит, Аркадий кричит: «ПИЗДЕЦ!» Треш-рейтинг взлетел."
+            _random_event()
+        "give_broom":
+            if broom_count > 0:
+                broom_count -= 1
+                people = mini(100, people + 14)
+                caps += 2
                 day2_progress += 1
+                message = "Ты торжественно передал фермерам веник. Они решили, что это символ урожая, и временно отменили протест."
+            else:
+                message = "Веника пока нет. Советник предлагает сначала уволить всех, но ты уже знаешь, чем это заканчивается."
+        "target_game":
+            if paper_balls > 0:
+                paper_balls -= 1
+                if rng.randf() < 0.68:
+                    day2_progress += 1
+                    army = mini(100, army + 4)
+                    message = "Бумажный шарик попал в мишень на игрушечном танке. Командир-макет объявил победу и уехал на полке."
+                else:
+                    message = "Шарик угодил в цветочный горшок. Фикус требует публичных извинений."
+            else:
+                message = "Бумажные шарики закончились. Аркадий предлагает использовать старые квитанции."
         "coffee":
             if rng.randf() < 0.66:
                 gingerbread += 2
-                army += 3
+                army = mini(100, army + 2)
                 day2_progress += 1
                 message = "Ты проскользнул на кухню и вернулся с кофе. Охрана видела всё, но решила не портить утро."
             else:
                 message = "Повар заметил тебя и выдал веник. Кофе остался на кухне, зато пол теперь блестит."
-                trezh += 5
+                trezh += 3
         "answer_0":
             _conference_answer(0)
         "answer_1":
@@ -409,45 +484,169 @@ func _on_action(action_id: String):
         "chess":
             if rng.randf() < 0.55:
                 day2_progress += 1
-                army += 4
+                army = mini(100, army + 4)
                 message = "Ты выиграл у министра обороны в шахматы с курицами и яйцами. Курица объявила себя гроссмейстером."
             else:
-                people = maxi(0, people - 4)
+                people = maxi(0, people - 3)
                 message = "Ты сделал ход яйцом. Министр обороны просит больше не трогать его фигуры."
         "folder":
+            folders = maxi(0, folders - 1)
             boss_hp = maxi(0, boss_hp - 1)
-            trezh += 5
-            message = "Папка скользнула по столу и остановилась ровно перед Юристом. Он впервые потерял нить разговора."
-            _check_final()
+            message = "Папка скользнула по столу и остановилась перед Юристом. Он потерял нить разговора."
+            _check_lawyer()
         "fire_lawyer":
             boss_hp = maxi(0, boss_hp - 2)
-            message = "«Вы уволены!» — сказал ты. Юрист проверил бумагу, пожал плечами и ушёл искать отдел кадров."
-            _check_final()
-        "parade":
-            people = mini(100, people + 7)
-            gingerbread = maxi(0, gingerbread - 1)
-            message = "Ты махал медленно и уверенно. Народ решил, что это план, и даже немного поддержал."
-        "alarm":
+            message = "«Вы уволены!» — сказал ты. Юрист проверил бумагу и пошёл искать отдел кадров."
+            _check_lawyer()
+        "alarm_final":
             trezh = mini(100, trezh + 100)
-            message = "ТРЕВОГА! В коридоре звенит чайник, советник кричит «ПИЗДЕЦ!», а министр финансов опять в шкафу."
-            _random_event()
-
+            army = maxi(0, army - 2)
+            message = "Ты нажал тревогу. Народ орёт «ПИЗДЕЦ!», а ты всё ещё президент. На календаре — четвёртый день."
+            _advance_day(4)
+        "edict_final":
+            trezh = mini(100, trezh + 10)
+            boss_hp = 1
+            lawyer_defeated = false
+            message = "Ты подписал указ. Юрист вернулся с одним помощником и ещё одной папкой. Придётся закончить разговор."
+            _refresh_ui()
+            return
+        "costume":
+            people = mini(100, people + 8)
+            day4_progress += 1
+            message = "Ты надел парадный костюм с гербом поверх рубашки. Народ решил, что так и было задумано."
+        "curtain":
+            trezh += 9
+            people = maxi(0, people - 2)
+            day4_progress += 1
+            message = "Ты накинул занавеску как корону. Толпа решила, что ты театральный король, и требует второй акт."
+        "briefcase_hat":
+            army = mini(100, army + 7)
+            gingerbread = maxi(0, gingerbread - 1)
+            day4_progress += 1
+            message = "Чемоданчик с печатью стал шляпой. Армия отсалютовала, налоговая выписала квитанцию за головной убор."
+        "call_gena":
+            day4_progress += 1
+            message = "Гена звонит из отпуска: «Валера, какой ещё референдум?» Ты отвечаешь: «Похуй, я президент». Гена долго молчит."
+        "costume_tax":
+            if caps > 0:
+                caps -= 1
+                people = mini(100, people + 2)
+                day4_progress += 1
+                message = "Ты заплатил налог на костюм одной крышечкой. Налоговики выдали чек на чек."
+            else:
+                message = "Крышечек нет. Налоговики принимают оплату улыбкой, но ты не уверен, что это выгодно."
+        "hide_plant":
+            if rng.randf() < 0.72:
+                day5_progress += 1
+                message = "Ты спрятался за фикусом. Инопланетяне приняли растение за местного дипломата."
+            else:
+                trezh += 5
+                message = "Фикус оказался слишком маленьким. Инопланетяне попросили у тебя три пряника за парковку НЛО."
+        "alien_asylum":
+            alien_is_minister = true
+            army = mini(100, army + 9)
+            day5_progress += 1
+            message = "Ты дал инопланетянину убежище. Он стал временным министром обороны и сразу потребовал отдельный стул."
+        "alien_citizen":
+            people = mini(100, people + 8)
+            day5_progress += 1
+            message = "Инопланетянин получил гражданство, веник и памятную открытку. Теперь он просит прописку возле фикуса."
+        "show_bill":
+            day5_progress += 1
+            gingerbread = maxi(0, gingerbread - 1)
+            message = "Ты показал НЛО счёт министра финансов на три миллиарда крышечек. Инопланетяне забрали счёт и оставили расписку."
+        "bless_tax":
+            caps += 2
+            trezh += 5
+            day6_progress += 1
+            message = "Патриарх Веника благословил налог на воздух. Налоговики надели шарфы и стали собирать крышечки в коробку."
+        "club_truce":
+            people = mini(100, people + 8)
+            day6_progress += 1
+            message = "Ты объявил перемирие. Клуб Веника и Клуб Чемоданчика обменялись наклейками."
+        "unite_clubs":
+            clubs_united = true
+            army = mini(100, army + 5)
+            day6_progress += 1
+            message = "Ты объявил веник и чемоданчик едиными символами. Фан-клубы спорят, кто будет главным, но уже вместе."
+        "broom_march":
+            if rng.randf() < 0.7:
+                people = mini(100, people + 5)
+                day6_progress += 1
+                message = "Ты попал в ритм крестного хода с веником. Толпа прошла по площади строем и не потеряла ни одного пряника."
+            else:
+                trezh += 5
+                message = "Ты сбился с ритма. Толпа закружилась вокруг фикуса и объявила перерыв на репетицию."
+        "gena_broom":
+            if broom_count > 0:
+                message = "Ты встретил Гену с веником. Он решил, что ты уборщик, потом узнал тебя и рассмеялся. Долг прощён!"
+                _finish_game(true)
+            else:
+                message = "Гена приехал, а веника нет. Он предлагает объясниться. Начинается разговор."
+                gena_fight_started = true
+        "hide_closet":
+            people = maxi(0, people - 8)
+            gena_fight_started = true
+            message = "Гена открыл шкаф. Там ты и министр финансов с калькулятором. Гена: «Валера, ты чё творишь?»"
+        "reinvent":
+            gena_fight_started = true
+            message = "Ты заявил, что переизобрёл страну. Гена достал папку долга. Начинается финальный спор."
+        "fire_again":
+            broom_count += 1
+            people = maxi(0, people - 8)
+            trezh += 10
+            message = "Ты уволил всех ещё раз. Теперь у тебя второй веник. Гена смотрит на него и не знает, что сказать."
+        "dodge":
+            gena_dodges += 1
+            message = "Ты комично уклонился от летящей папки и спрятался за президентским креслом. Гена промахнулся по стопке квитанций."
+        "gena_folder":
+            if gena_dodges > 0:
+                boss_hp = maxi(0, boss_hp - 1)
+                gena_dodges -= 1
+                message = "Ты отправил Генe папку с его же карточным долгом. Он остановился перечитать мелкий шрифт."
+            else:
+                people = maxi(0, people - 5)
+                message = "Ты бросил папку без подготовки. Она раскрылась в полёте, и все квитанции разлетелись по кабинету."
+        "honest":
+            if gena_dodges >= 1 or trezh >= 50 or people >= 65:
+                message = "«Гена, я всё проебал, но зато было весело». Гена вздохнул: «Ну ты и ебанутый, Валера». Долг прощён!"
+                _finish_game(true)
+            else:
+                people = maxi(0, people - 5)
+                message = "Гена пока не впечатлён. Он просит показать, что ты умеешь держать удар папками. Сначала уклонись."
     _check_failure()
+    _check_day_progress()
     _refresh_ui()
 
 func _conference_answer(answer_id: int):
     if answer_id == conference_good:
         people = mini(100, people + 8)
         day2_progress += 1
-        message = "Неожиданно это был правильный ответ. Журналисты записали его как «государственную мудрость»."
+        message = "Неожиданно это был правильный ответ. Журналисты записали его как государственную мудрость."
     else:
         people = maxi(0, people - 8)
         trezh += 7
-        message = "Ответ не зашёл. Журналист переспросил, советник уронил бутерброд."
+        message = "Ответ не зашёл. Журналист переспросил, Аркадий уронил бутерброд."
 
 func _check_day_one():
-    if papers >= 3 and phone_checked:
+    if papers >= 3 and phone_checked and broom_count > 0:
         _advance_day(2)
+
+func _check_lawyer():
+    if boss_hp <= 0:
+        lawyer_defeated = true
+        final_choice_pending = true
+        message = "Главный Юрист отступил. На столе осталась одна папка: «А что дальше, Валера?»"
+
+func _check_day_progress():
+    if day == 2 and day2_progress >= 3:
+        _advance_day(3)
+    elif day == 4 and day4_progress >= 2:
+        _advance_day(5)
+    elif day == 5 and day5_progress >= 2:
+        _advance_day(6)
+    elif day == 6 and day6_progress >= 3:
+        _advance_day(7)
 
 func _advance_day(next_day: int):
     day = next_day
@@ -455,8 +654,27 @@ func _advance_day(next_day: int):
     if day == 2:
         conference_good = rng.randi_range(0, 2)
         _make_crisis_props()
+        message = "Фермеры собрались у ворот. Они требуют хлеба, зрелищ и объяснений по поводу налогов."
     elif day == 3:
         _make_lawyer_props()
+        boss_hp = 3
+        lawyer_defeated = false
+        message = "Начинается парад. Главный Юрист уже идёт по коридору с папкой документов."
+    elif day == 4:
+        _make_referendum_props()
+        message = "Ты сам объявил референдум. Вопрос дня: какой костюм лучше подходит президенту?"
+    elif day == 5:
+        _make_alien_props()
+        message = "Над городом зависло НЛО. Инопланетяне ищут министра финансов и его долг."
+    elif day == 6:
+        _make_club_props()
+        message = "Фан-клуб Веника требует чуда. Клуб Чемоданчика требует отдельный кабинет."
+    elif day == 7:
+        _make_gena_props()
+        boss_hp = 3
+        gena_dodges = 0
+        gena_fight_started = false
+        message = "Звонит Гена: «Валера, я еду. Через час буду. Что ты там натворил?»"
     _refresh_ui()
 
 func _make_crisis_props():
@@ -466,16 +684,37 @@ func _make_crisis_props():
     _make_box(event_props, "ToyTankBanner", Vector3(0.3, 1.75, -5.95), Vector3(0.45, 0.22, 0.04), Color("#e36d64"))
     _make_character(event_props, Vector3(-1.5, 0.0, -2.6), Color("#b17b4c"), Color("#d5ac88"), true)
     _make_character(event_props, Vector3(1.7, 0.0, -2.5), Color("#78a27e"), Color("#d5ac88"), false)
+    _make_box(event_props, "PaperTarget", Vector3(2.8, 1.25, -5.8), Vector3(0.65, 0.65, 0.06), Color("#e6d29a"))
 
 func _make_lawyer_props():
     _make_character(event_props, Vector3(0.0, 0.0, -1.95), Color("#2b3443"), Color("#d9b391"), true)
     _make_box(event_props, "LawyerFolder", Vector3(0.0, 1.2, -1.42), Vector3(0.55, 0.07, 0.42), Color("#bd4b43"))
 
+func _make_referendum_props():
+    _make_box(event_props, "ReferendumPoster", Vector3(0.0, 2.2, -5.7), Vector3(1.7, 1.1, 0.08), Color("#d5af5b"))
+    _make_character(event_props, Vector3(-2.0, 0.0, -2.0), Color("#638eaa"), Color("#d5ad87"), true)
+
+func _make_alien_props():
+    _make_sphere(event_props, "UFOBody", Vector3(0.3, 3.2, -5.7), 0.85, Color("#a1b9c7"))
+    _make_sphere(event_props, "UFODome", Vector3(0.3, 3.65, -5.7), 0.42, Color("#71d8c5"))
+    _make_cylinder(event_props, "UFOLight", Vector3(0.3, 2.75, -5.7), 0.55, 0.12, Color("#e5cf70"), 12)
+    _make_character(event_props, Vector3(2.0, 0.0, -2.2), Color("#5d9d8b"), Color("#9ccbb9"), false)
+
+func _make_club_props():
+    _make_box(event_props, "BroomClubSign", Vector3(-2.0, 2.0, -5.6), Vector3(1.2, 0.75, 0.08), Color("#d0a85d"))
+    _make_box(event_props, "BriefcaseClubSign", Vector3(2.0, 2.0, -5.6), Vector3(1.2, 0.75, 0.08), Color("#7c9ab5"))
+    _make_cylinder(event_props, "BroomHandle", Vector3(-2.0, 0.9, -2.4), 0.055, 1.4, Color("#946c42"), 6)
+    _make_box(event_props, "Briefcase", Vector3(2.0, 0.65, -2.4), Vector3(0.8, 0.55, 0.3), Color("#956b49"))
+
+func _make_gena_props():
+    _make_character(event_props, Vector3(0.3, 0.0, -1.95), Color("#6f7e93"), Color("#d6ad8e"), true)
+    _make_box(event_props, "GenaDebtFolder", Vector3(0.3, 1.15, -1.45), Vector3(0.72, 0.08, 0.48), Color("#bd4b43"))
+
 func _random_event():
-    if rng.randf() > 0.27:
+    if rng.randf() > 0.32:
         return
     var events = [
-        "Советник: «А шо, так можно было?» — и сам себе выписал премию.",
+        "Аркадий: «А шо, так можно было?» — и сам себе выписал премию.",
         "В шкафу найден министр финансов. Он утверждает, что это переговорная.",
         "Курьер принёс чемоданчик с печатью. Внутри — ещё одна печать и записка «не терять».",
         "Фермеры требуют поставить памятник огромной картошке.",
@@ -484,16 +723,14 @@ func _random_event():
     ]
     message += "\n\nСЛУЧАЙНОЕ СОБЫТИЕ: " + events[rng.randi_range(0, events.size() - 1)]
 
-func _check_final():
-    if boss_hp <= 0:
-        game_over = true
-        message = "Юрист капитулировал перед папками и кадровой путаницей. Ты удержался у власти. ПОЖИЗНЕННЫЙ ПРЕЗИДЕНТ!"
-
 func _check_failure():
     if people <= 0 and not game_over:
-        game_over = true
-        message = "Народ выключил телевизор и разошёлся по домам. Вы стали пенсионером. Поздравляем, вы выжили!"
-    if game_over:
-        return
-    if day == 2 and day2_progress >= 3:
-        _advance_day(3)
+        _finish_game(false)
+
+func _finish_game(victory: bool):
+    game_over = true
+    won = victory
+    if victory:
+        message = "ПОЖИЗНЕННЫЙ ПРЕЗИДЕНТ! Гена в шоке, инопланетянин раздаёт пряники, министр финансов всё ещё в шкафу, а два фан-клуба спорят за кабинет."
+    else:
+        message = "ВЫ СТАЛИ ПЕНСИОНЕРОМ. Поздравляем, вы выжили! Гена вернул долг, но забрал оба веника."
