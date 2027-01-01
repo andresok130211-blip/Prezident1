@@ -17,6 +17,7 @@ var started = false
 var has_save = false
 var save_error_notified = false
 var material_cache: Dictionary = {}
+var npc_scene_cache: Dictionary = {}
 var game_over = false
 var won = false
 
@@ -336,6 +337,11 @@ func _build_ui():
         start_button.pressed.connect(_start_game)
         intro.add_child(start_button)
 
+    var credits_button = _new_button("АВТОРЫ 3D-МОДЕЛЕЙ", Color("#667f97"))
+    credits_button.custom_minimum_size = Vector2(0, 42)
+    credits_button.pressed.connect(_show_asset_credits)
+    intro.add_child(credits_button)
+
     game_ui = Control.new()
     game_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_child(game_ui)
@@ -383,6 +389,40 @@ func _build_ui():
     actions_grid.add_theme_constant_override("v_separation", 5)
     action_panel.add_child(actions_grid)
     _refresh_ui()
+
+func _show_asset_credits():
+    var dialog = AcceptDialog.new()
+    dialog.title = "АВТОРЫ 3D-МОДЕЛЕЙ"
+    dialog.dialog_text = "20 NPC Characters Pack - Lowpoly\nАвтор: ANTISEMITIC\nSketchfab: https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nCitizen NPC Pack 1 Character Lowpoly Mobile\nАвтор: 00amza\nSketchfab: https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c\nЛицензия: Creative Commons Attribution 4.0 (CC BY 4.0)\n\nЛицензия: https://creativecommons.org/licenses/by/4.0/\nМодели адаптированы: выбраны отдельные персонажи, уменьшено разрешение текстур."
+    dialog.confirmed.connect(dialog.queue_free)
+    dialog.close_requested.connect(dialog.queue_free)
+    add_child(dialog)
+    dialog.popup_centered(Vector2i(720, 430))
+
+func _spawn_npc_pack(parent: Node3D, resource_path: String, group_name: String, spawn_position: Vector3, yaw_degrees: float = 0.0) -> bool:
+    if not ResourceLoader.exists(resource_path):
+        return false
+
+    var packed_scene = npc_scene_cache.get(resource_path) as PackedScene
+    if packed_scene == null:
+        packed_scene = load(resource_path) as PackedScene
+        if packed_scene == null:
+            push_warning("Не удалось загрузить набор NPC: " + resource_path)
+            return false
+        npc_scene_cache[resource_path] = packed_scene
+
+    var crowd = packed_scene.instantiate()
+    if not (crowd is Node3D):
+        crowd.queue_free()
+        push_warning("Набор NPC не является 3D-сценой: " + resource_path)
+        return false
+
+    var crowd_root = crowd as Node3D
+    crowd_root.name = group_name
+    crowd_root.position = spawn_position
+    crowd_root.rotation_degrees.y = yaw_degrees
+    parent.add_child(crowd_root)
+    return true
 
 func _panel_style(color: Color, alpha: float) -> StyleBoxFlat:
     var style = StyleBoxFlat.new()
@@ -928,8 +968,10 @@ func _make_crisis_props():
     _make_box(event_props, "ToyTankTop", Vector3(0.05, 1.03, -5.95), Vector3(0.78, 0.28, 0.55), Color("#9ebc68"))
     _make_cylinder(event_props, "ToyTankFlag", Vector3(0.1, 1.55, -5.95), 0.035, 0.8, Color("#e7b44b"), 6)
     _make_box(event_props, "ToyTankBanner", Vector3(0.3, 1.75, -5.95), Vector3(0.45, 0.22, 0.04), Color("#e36d64"))
-    _make_character(event_props, Vector3(-1.5, 0.0, -2.6), Color("#b17b4c"), Color("#d5ac88"), true)
-    _make_character(event_props, Vector3(1.7, 0.0, -2.5), Color("#78a27e"), Color("#d5ac88"), false)
+    var crowd_loaded = _spawn_npc_pack(event_props, "res://assets/npc/npc_crowd_6.glb", "FarmersCrowd", Vector3(0.0, 0.0, -2.65))
+    if not crowd_loaded:
+        _make_character(event_props, Vector3(-1.5, 0.0, -2.6), Color("#b17b4c"), Color("#d5ac88"), true)
+        _make_character(event_props, Vector3(1.7, 0.0, -2.5), Color("#78a27e"), Color("#d5ac88"), false)
     _make_box(event_props, "PaperTarget", Vector3(2.8, 1.25, -5.8), Vector3(0.65, 0.65, 0.06), Color("#e6d29a"))
 
 func _make_lawyer_props():
@@ -951,6 +993,9 @@ func _make_club_props():
     _make_box(event_props, "BriefcaseClubSign", Vector3(2.0, 2.0, -5.6), Vector3(1.2, 0.75, 0.08), Color("#7c9ab5"))
     _make_cylinder(event_props, "BroomHandle", Vector3(-2.0, 0.9, -2.4), 0.055, 1.4, Color("#946c42"), 6)
     _make_box(event_props, "Briefcase", Vector3(2.0, 0.65, -2.4), Vector3(0.8, 0.55, 0.3), Color("#956b49"))
+    if not _spawn_npc_pack(event_props, "res://assets/npc/citizen_crowd_4.glb", "FanClubCrowd", Vector3(0.0, 0.0, -2.65)):
+        _make_character(event_props, Vector3(-1.1, 0.0, -2.5), Color("#638eaa"), Color("#d5ad87"), false)
+        _make_character(event_props, Vector3(1.1, 0.0, -2.5), Color("#a77b65"), Color("#d5ad87"), false)
 
 func _make_gena_props():
     _make_character(event_props, Vector3(0.3, 0.0, -1.95), Color("#6f7e93"), Color("#d6ad8e"), true)
