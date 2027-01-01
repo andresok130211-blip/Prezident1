@@ -372,7 +372,7 @@ func _refresh_ui():
             if not lawyer_defeated:
                 _add_action_button("КИНУТЬ ПАПКУ НА СТОЛ", "folder", Color("#e6d29a"))
                 _add_action_button("«ВЫ УВОЛЕНЫ!»", "fire_lawyer", Color("#e58b72"))
-                _add_action_button("ЕЩЁ ОДНА ПАПКА", "folder", Color("#d49b42"))
+                _add_action_button("ОТВЕТИТЬ МЕМОМ", "mem_lawyer", Color("#d49b42"))
             else:
                 _add_action_button("ТРЕВОГА: +100 ТРЕШ-РЕЙТИНГА", "alarm_final", Color("#dc6666"))
                 _add_action_button("УКАЗ «ПОХУЙ — ГОСУДАРСТВЕННАЯ ПОЛИТИКА»", "edict_final", Color("#d49b42"))
@@ -392,7 +392,7 @@ func _refresh_ui():
             _add_action_button("БЛАГОСЛОВИТЬ НАЛОГ НА ВОЗДУХ", "bless_tax", Color("#d49b42"))
             _add_action_button("ОБЪЯВИТЬ ПЕРЕМИРИЕ КЛУБОВ", "club_truce", Color("#74c4b0"))
             _add_action_button("ОБЪЕДИНИТЬ СИМВОЛЫ", "unite_clubs", Color("#b7a0d6"))
-            _add_action_button("КРЕСТНЫЙ ХОД С ВЕНИКОМ", "broom_march", Color("#e6d29a"))
+            _add_action_button("ШЕСТВИЕ ФАН-КЛУБА", "broom_march", Color("#e6d29a"))
         7:
             if not gena_fight_started:
                 _add_action_button("ВСТРЕТИТЬ ГЕНУ С ВЕНИКОМ", "gena_broom", Color("#74c4b0"))
@@ -498,6 +498,11 @@ func _on_action(action_id: String):
             boss_hp = maxi(0, boss_hp - 2)
             message = "«Вы уволены!» — сказал ты. Юрист проверил бумагу и пошёл искать отдел кадров."
             _check_lawyer()
+        "mem_lawyer":
+            boss_hp = maxi(0, boss_hp - 1)
+            trezh += 4
+            message = "Аркадий показал Юристу старый мем. Тот засмеялся, отвлёкся и уронил папку."
+            _check_lawyer()
         "alarm_final":
             trezh = mini(100, trezh + 100)
             army = maxi(0, army - 2)
@@ -573,7 +578,7 @@ func _on_action(action_id: String):
             if rng.randf() < 0.7:
                 people = mini(100, people + 5)
                 day6_progress += 1
-                message = "Ты попал в ритм крестного хода с веником. Толпа прошла по площади строем и не потеряла ни одного пряника."
+                message = "Ты попал в ритм шествия фан-клуба. Толпа прошла по площади строем и не потеряла ни одного пряника."
             else:
                 trezh += 5
                 message = "Ты сбился с ритма. Толпа закружилась вокруг фикуса и объявила перерыв на репетицию."
