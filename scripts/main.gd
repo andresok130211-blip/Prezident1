@@ -1,6 +1,5 @@
 extends Node3D
 
-const GAME_BUILD_NUMBER = 36
 const UPDATE_RELEASE_API = "https://api.github.com/repos/andresok130211-blip/Prezident1/releases/tags/android-latest"
 
 const DAY_TITLES = [
@@ -752,6 +751,17 @@ func _show_asset_credits():
     add_child(dialog)
     dialog.popup_centered(Vector2i(720, 430))
 
+func _current_build_number() -> int:
+    if not FileAccess.file_exists("res://build_info.json"):
+        return 0
+    var file = FileAccess.open("res://build_info.json", FileAccess.READ)
+    if file == null:
+        return 0
+    var data = JSON.parse_string(file.get_as_text())
+    if data is Dictionary:
+        return int(data.get("build_number", 0))
+    return 0
+
 func _setup_update_checker():
     update_request = HTTPRequest.new()
     update_request.timeout = 20.0
@@ -793,8 +803,9 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
     if remote_build <= 0:
         _show_notice("ОБНОВЛЕНИЕ НЕ НАЙДЕНО", "На GitHub пока нет опубликованной сборки. Попробуй позже.")
         return
-    if remote_build <= GAME_BUILD_NUMBER:
-        _show_notice("У ТЕБЯ ПОСЛЕДНЯЯ ВЕРСИЯ", "Установлена сборка %d. Новых обновлений пока нет." % GAME_BUILD_NUMBER)
+    var current_build = _current_build_number()
+    if current_build > 0 and remote_build <= current_build:
+        _show_notice("У ТЕБЯ ПОСЛЕДНЯЯ ВЕРСИЯ", "Установлена сборка %d. Новых обновлений пока нет." % current_build)
         return
     var release_url = str(parsed.get("html_url", ""))
     if release_url.is_empty():
@@ -802,7 +813,7 @@ func _on_update_check_completed(result: int, response_code: int, _headers: Packe
         return
     var dialog = ConfirmationDialog.new()
     dialog.title = "ДОСТУПНО ОБНОВЛЕНИЕ"
-    dialog.dialog_text = "Найдена сборка %d (сейчас установлена %d). Открыть страницу загрузки APK? Выбери там ARMv7 (32-bit) или ARM64 (64-bit). После загрузки Android попросит подтвердить установку." % [remote_build, GAME_BUILD_NUMBER]
+    dialog.dialog_text = "Найдена сборка %d (сейчас установлена %d). Открыть страницу загрузки APK? Выбери там ARMv7 (32-bit) или ARM64 (64-bit). После загрузки Android попросит подтвердить установку." % [remote_build, current_build]
     dialog.ok_button_text = "ОТКРЫТЬ ЗАГРУЗКУ"
     dialog.cancel_button_text = "ПОЗЖЕ"
     dialog.confirmed.connect(func(): OS.shell_open(release_url))
