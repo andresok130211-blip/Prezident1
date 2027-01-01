@@ -302,8 +302,10 @@ func _make_city_view():
     # Traffic light is a recognizable city detail, kept static and low-poly.
     _make_box(room, "CityTrafficLightPole", Vector3(3.45, 0.92, -4.76), Vector3(0.055, 1.8, 0.055), Color("#43515c"))
     _make_box(room, "CityTrafficLightBody", Vector3(3.45, 1.72, -4.76), Vector3(0.19, 0.52, 0.12), Color("#343d46"))
-    for light_y in [1.88, 1.73, 1.58]:
-        _make_sphere(room, "CityTrafficLightLens", Vector3(3.45, light_y, -4.685), 0.045, Color("#d2ba8a"))
+    var traffic_lens_y = [1.88, 1.73, 1.58]
+    var traffic_lens_colors = [Color("#df6259"), Color("#e5bd62"), Color("#70b77c")]
+    for lens_index in range(3):
+        _make_sphere(room, "CityTrafficLightLens", Vector3(3.45, traffic_lens_y[lens_index], -4.685), 0.045, traffic_lens_colors[lens_index])
 
 func _make_multi_box(parent: Node3D, node_name: String, box_size: Vector3, positions: Array, color: Color) -> MultiMeshInstance3D:
     var multi = MultiMesh.new()
