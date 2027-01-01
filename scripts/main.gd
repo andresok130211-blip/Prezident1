@@ -415,20 +415,20 @@ func _make_office_finish():
 
 func _make_office_detail_pass():
     # A compact wall clock gives the office a readable focal detail without another light.
-    var clock_rim = _make_cylinder(room, "OfficeWallClockRim", Vector3(2.65, 3.05, -4.015), 0.38, 0.075, Color("#a9824e"), 20)
+    var clock_rim = _make_cylinder(room, "OfficeWallClockRim", Vector3(2.65, 3.05, -4.10), 0.38, 0.075, Color("#a9824e"), 20)
     clock_rim.rotation_degrees.x = 90.0
-    var clock_face = _make_cylinder(room, "OfficeWallClockFace", Vector3(2.65, 3.05, -3.965), 0.32, 0.018, Color("#e8e0ca"), 20)
+    var clock_face = _make_cylinder(room, "OfficeWallClockFace", Vector3(2.65, 3.05, -4.05), 0.32, 0.018, Color("#e8e0ca"), 20)
     clock_face.rotation_degrees.x = 90.0
-    var clock_hand_hour = _make_box(room, "OfficeClockHourHand", Vector3(2.61, 3.09, -3.945), Vector3(0.035, 0.17, 0.018), Color("#34404a"))
+    var clock_hand_hour = _make_box(room, "OfficeClockHourHand", Vector3(2.61, 3.09, -4.03), Vector3(0.035, 0.17, 0.018), Color("#34404a"))
     clock_hand_hour.rotation_degrees.z = -38.0
-    var clock_hand_minute = _make_box(room, "OfficeClockMinuteHand", Vector3(2.68, 3.105, -3.942), Vector3(0.025, 0.23, 0.018), Color("#34404a"))
+    var clock_hand_minute = _make_box(room, "OfficeClockMinuteHand", Vector3(2.68, 3.105, -4.027), Vector3(0.025, 0.23, 0.018), Color("#34404a"))
     clock_hand_minute.rotation_degrees.z = 28.0
-    _make_sphere(room, "OfficeClockCenterPin", Vector3(2.65, 3.05, -3.925), 0.045, Color("#b34d43"))
+    _make_sphere(room, "OfficeClockCenterPin", Vector3(2.65, 3.05, -4.01), 0.045, Color("#b34d43"))
     var clock_marks: Array = [
-        Vector3(2.65, 3.31, -3.935),
-        Vector3(2.91, 3.05, -3.935),
-        Vector3(2.65, 2.79, -3.935),
-        Vector3(2.39, 3.05, -3.935)
+        Vector3(2.65, 3.31, -4.02),
+        Vector3(2.91, 3.05, -4.02),
+        Vector3(2.65, 2.79, -4.02),
+        Vector3(2.39, 3.05, -4.02)
     ]
     _make_multi_box(room, "OfficeClockCardinalMarks", Vector3(0.025, 0.07, 0.012), clock_marks, Color("#8f774f"))
 
